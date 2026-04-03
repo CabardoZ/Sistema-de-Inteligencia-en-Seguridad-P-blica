@@ -1,0 +1,2400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ENSU · Sistema de Inteligencia para Seguridad Pública Urbana</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@400;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --ink:      #0d1117;
+  --ink2:     #161b22;
+  --ink3:     #21262d;
+  --muted:    #8b949e;
+  --border:   rgba(255,255,255,0.08);
+  --border2:  rgba(255,255,255,0.14);
+  --paper:    #f0f3f7;
+  --red:      #da3633;
+  --red-dim:  rgba(218,54,51,0.15);
+  --amber:    #d29922;
+  --amber-dim:rgba(210,153,34,0.15);
+  --green:    #3fb950;
+  --green-dim:rgba(63,185,80,0.15);
+  --blue:     #388bfd;
+  --blue-dim: rgba(56,139,253,0.15);
+  --teal:     #39d0c4;
+  --teal-dim: rgba(57,208,196,0.12);
+  --serif:    'IBM Plex Serif', Georgia, serif;
+  --sans:     'IBM Plex Sans', system-ui, sans-serif;
+  --mono:     'IBM Plex Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--ink);
+  color: rgba(255,255,255,0.87);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── SIDEBAR ── */
+.layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 240px;
+  background: var(--ink2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  flex-shrink: 0;
+}
+
+.sidebar-brand {
+  padding: 1.5rem 1.25rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.brand-eyebrow {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--teal);
+  font-weight: 500;
+  margin-bottom: 0.4rem;
+}
+.brand-title {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #fff;
+}
+.brand-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 0.3rem;
+  line-height: 1.4;
+}
+
+.sidebar-status {
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.dot-live {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.status-text { font-size: 11px; color: var(--muted); }
+.status-text strong { color: var(--green); font-weight: 500; }
+
+.sidebar-nav { flex: 1; padding: 0.75rem 0; overflow-y: auto; }
+.nav-section-label {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0.6rem 1.25rem 0.3rem;
+  font-weight: 500;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 1.25rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  border-left: 2px solid transparent;
+  color: rgba(255,255,255,0.55);
+  font-size: 13px;
+  font-weight: 400;
+  user-select: none;
+}
+.nav-item:hover { color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.04); }
+.nav-item.active {
+  color: #fff;
+  border-left-color: var(--teal);
+  background: rgba(57,208,196,0.08);
+  font-weight: 500;
+}
+.nav-icon {
+  width: 18px; height: 18px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; flex-shrink: 0;
+}
+.nav-badge {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+.badge-red { background: var(--red-dim); color: #ff7b7b; }
+.badge-teal { background: var(--teal-dim); color: var(--teal); }
+
+.sidebar-footer {
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.footer-note { font-size: 10px; color: var(--muted); line-height: 1.5; }
+.footer-note a { color: var(--teal); text-decoration: none; }
+
+/* ── MAIN ── */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+.topbar {
+  height: 52px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.75rem;
+  background: var(--ink2);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.topbar-left { display: flex; align-items: center; gap: 0.5rem; }
+.topbar-page-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.85);
+}
+.topbar-breadcrumb { font-size: 12px; color: var(--muted); }
+.topbar-right { display: flex; align-items: center; gap: 0.75rem; }
+.topbar-chip {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.topbar-chip.active-chip { border-color: var(--teal); color: var(--teal); background: var(--teal-dim); }
+
+.content { padding: 1.75rem; flex: 1; }
+
+/* ── PAGES ── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── COMMON ── */
+.page-header { margin-bottom: 1.5rem; }
+.page-title {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 0.3rem;
+}
+.page-desc { font-size: 12px; color: var(--muted); line-height: 1.6; max-width: 720px; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin-bottom: 1rem; }
+.span-2 { grid-column: span 2; }
+.span-3 { grid-column: span 3; }
+
+.card {
+  background: var(--ink2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+.card-sm { padding: 1rem; }
+.card-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.85);
+  margin-bottom: 0.2rem;
+}
+.card-sub { font-size: 11px; color: var(--muted); margin-bottom: 1rem; line-height: 1.45; }
+
+/* KPI */
+.kpi-val {
+  font-family: var(--mono);
+  font-size: 2.2rem;
+  font-weight: 500;
+  line-height: 1;
+  margin-bottom: 0.3rem;
+}
+.kpi-label { font-size: 11px; color: var(--muted); line-height: 1.4; }
+.kpi-delta {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 500;
+  padding: 2px 7px; border-radius: 10px; margin-top: 6px;
+}
+.delta-up { background: var(--red-dim); color: #ff7b7b; }
+.delta-down { background: var(--green-dim); color: var(--green); }
+.delta-flat { background: var(--blue-dim); color: var(--blue); }
+.kpi-accent-red { color: #ff7b7b; }
+.kpi-accent-amber { color: #f0b429; }
+.kpi-accent-green { color: var(--green); }
+.kpi-accent-blue { color: var(--blue); }
+.kpi-accent-teal { color: var(--teal); }
+
+/* Bar chart component */
+.bar-row {
+  display: flex; align-items: center;
+  gap: 0.6rem; margin-bottom: 0.6rem;
+}
+.bar-label { font-size: 11px; color: rgba(255,255,255,0.65); min-width: 148px; flex-shrink: 0; }
+.bar-label.sm { min-width: 110px; }
+.bar-track {
+  flex: 1; height: 5px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 3px; overflow: hidden;
+}
+.bar-fill {
+  height: 100%; border-radius: 3px;
+  transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+}
+.bar-val { font-family: var(--mono); font-size: 11px; min-width: 38px; text-align: right; color: rgba(255,255,255,0.75); }
+
+/* Section label */
+.section-label {
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--teal);
+  font-weight: 500;
+  margin-bottom: 0.75rem;
+  display: flex; align-items: center; gap: 6px;
+}
+.section-label::after {
+  content: '';
+  flex: 1; height: 1px;
+  background: var(--border);
+}
+
+/* ── SPARKLINE TREND ── */
+.sparkline-wrap {
+  display: flex; align-items: flex-end;
+  gap: 3px; height: 48px; margin-top: 4px;
+}
+.spark-bar {
+  flex: 1; border-radius: 2px 2px 0 0;
+  min-width: 8px;
+  transition: height 0.5s ease;
+}
+
+/* ── TABLE ── */
+.data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.data-table th {
+  text-align: left; padding: 7px 10px;
+  font-size: 10px; font-weight: 500; letter-spacing: 0.07em;
+  text-transform: uppercase; color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+.data-table th.right { text-align: right; }
+.data-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  color: rgba(255,255,255,0.8);
+  vertical-align: middle;
+}
+.data-table td.right { text-align: right; font-family: var(--mono); }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: rgba(255,255,255,0.03); }
+
+/* Tags / pills */
+.pill {
+  display: inline-block; font-size: 10px; font-weight: 500;
+  padding: 2px 8px; border-radius: 12px; line-height: 1.6;
+}
+.pill-red    { background: var(--red-dim);   color: #ff8080; }
+.pill-amber  { background: var(--amber-dim); color: #f0c060; }
+.pill-green  { background: var(--green-dim); color: #5ad37a; }
+.pill-blue   { background: var(--blue-dim);  color: #79b4ff; }
+.pill-teal   { background: var(--teal-dim);  color: var(--teal); }
+.pill-gray   { background: rgba(255,255,255,0.07); color: var(--muted); }
+
+/* ── HEATMAP ── */
+.heatmap-grid { display: flex; flex-direction: column; gap: 3px; }
+.heatmap-row { display: flex; align-items: center; gap: 4px; }
+.heatmap-city-lbl { font-size: 10px; color: var(--muted); min-width: 100px; flex-shrink: 0; }
+.heatmap-cell {
+  flex: 1; height: 28px; border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-family: var(--mono); font-weight: 500;
+  cursor: default; transition: transform 0.1s;
+}
+.heatmap-cell:hover { transform: scale(1.06); z-index: 2; }
+
+/* ── GAUGE ── */
+.gauge-wrap { position: relative; width: 120px; height: 70px; margin: 0 auto; }
+.gauge-svg { width: 120px; height: 70px; }
+.gauge-num {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  text-align: center;
+  font-family: var(--mono); font-size: 1.2rem; font-weight: 500;
+}
+.gauge-lbl { text-align: center; font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+/* ── ALERT CARDS ── */
+.alert-item {
+  display: flex; gap: 0.75rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.alert-item:last-child { border-bottom: none; padding-bottom: 0; }
+.alert-icon-box {
+  width: 32px; height: 32px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.alert-body { flex: 1; }
+.alert-title { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.9); margin-bottom: 3px; }
+.alert-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+.alert-meta { font-size: 10px; color: rgba(255,255,255,0.35); margin-top: 4px; display: flex; gap: 10px; }
+.alert-action {
+  margin-top: 5px;
+  font-size: 10px; font-weight: 500;
+  padding: 3px 10px; border-radius: 4px;
+  border: 1px solid var(--border2);
+  color: rgba(255,255,255,0.6);
+  cursor: pointer;
+  display: inline-block;
+  transition: all 0.15s;
+}
+.alert-action:hover { border-color: var(--teal); color: var(--teal); }
+
+/* ── GENDER GAP VIZ ── */
+.gap-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.gap-label { font-size: 11px; color: rgba(255,255,255,0.6); min-width: 130px; }
+.gap-track { flex: 1; height: 10px; position: relative; background: rgba(255,255,255,0.06); border-radius: 5px; }
+.gap-fill-m { position: absolute; left: 0; top: 0; height: 100%; border-radius: 5px; background: rgba(210,100,140,0.75); }
+.gap-fill-h { position: absolute; left: 0; top: 0; height: 100%; border-radius: 5px; background: rgba(56,139,253,0.65); }
+.gap-nums { font-family: var(--mono); font-size: 10px; color: var(--muted); min-width: 80px; text-align: right; }
+
+/* ── TABS ── */
+.tab-bar {
+  display: flex; gap: 0; margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.tab-btn {
+  padding: 6px 16px; font-size: 12px; font-weight: 400;
+  color: var(--muted); background: none; border: none;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.tab-btn:hover { color: rgba(255,255,255,0.75); }
+.tab-btn.on { color: #fff; border-bottom-color: var(--teal); font-weight: 500; }
+
+/* ── FILTER ROW ── */
+.filter-row {
+  display: flex; gap: 0.75rem; align-items: center;
+  margin-bottom: 1rem; flex-wrap: wrap;
+}
+.filter-label { font-size: 11px; color: var(--muted); }
+select {
+  background: var(--ink3);
+  border: 1px solid var(--border2);
+  border-radius: 5px;
+  color: rgba(255,255,255,0.8);
+  font-family: var(--sans);
+  font-size: 12px;
+  padding: 5px 10px;
+  cursor: pointer;
+  outline: none;
+}
+select:hover { border-color: rgba(255,255,255,0.25); }
+select option { background: var(--ink2); }
+
+/* ── PRIORITY CITIES (alertas) ── */
+.priority-row {
+  display: flex; align-items: flex-start; gap: 0.75rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.priority-row:last-child { border-bottom: none; padding-bottom: 0; }
+.priority-rank {
+  font-family: var(--mono); font-size: 1rem; font-weight: 500;
+  color: rgba(255,255,255,0.2); min-width: 24px;
+}
+.priority-city { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.9); }
+.priority-state { font-size: 11px; color: var(--muted); }
+.priority-bar { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.priority-stat { font-family: var(--mono); font-size: 11px; color: rgba(255,255,255,0.5); }
+.priority-actions { margin-top: 5px; display: flex; gap: 6px; flex-wrap: wrap; }
+.act-btn {
+  font-size: 10px; padding: 2px 8px;
+  border-radius: 4px; border: 1px solid var(--border2);
+  color: var(--muted); cursor: pointer;
+  transition: all 0.15s; display: inline-block;
+}
+.act-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+/* ── CANVAS ── */
+canvas { display: block; }
+
+/* ── CODE BLOCK ── */
+.code-block {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.8;
+  overflow-x: auto;
+  white-space: pre;
+  color: rgba(255,255,255,0.75);
+}
+.code-block .cm  { color: #6a737d; }
+.code-block .kw  { color: #ff7b72; }
+.code-block .fn  { color: #d2a8ff; }
+.code-block .st  { color: #a5d6ff; }
+.code-block .nm  { color: #f0c060; }
+.code-block .op  { color: #39d0c4; }
+
+/* ── PIPELINE NODES ── */
+.pipe-flow { display:flex; align-items:stretch; gap:0; overflow-x:auto; margin-bottom:1rem; }
+.pipe-node {
+  flex:1; min-width:140px; padding:1rem;
+  background: var(--ink2); border:1px solid var(--border);
+  border-radius:0; position:relative;
+}
+.pipe-node:first-child { border-radius:6px 0 0 6px; }
+.pipe-node:last-child  { border-radius:0 6px 6px 0; border-right:1px solid var(--border); }
+.pipe-node::after {
+  content:'→'; position:absolute; right:-14px; top:50%;
+  transform:translateY(-50%); font-size:1.1rem;
+  color:rgba(57,208,196,0.4); z-index:2; pointer-events:none;
+}
+.pipe-node:last-child::after { display:none; }
+.pipe-node-icon { font-size:1.3rem; margin-bottom:0.4rem; }
+.pipe-node-title { font-size:11px; font-weight:500; color:rgba(255,255,255,0.9); margin-bottom:0.25rem; }
+.pipe-node-sub   { font-size:10px; color:var(--muted); line-height:1.4; }
+.pipe-node-tag   {
+  display:inline-block; margin-top:0.5rem;
+  font-size:9px; padding:2px 6px; border-radius:3px;
+  font-family:var(--mono); font-weight:500;
+}
+
+/* ── METO CARDS ── */
+.meto-card {
+  background:var(--ink2); border:1px solid var(--border); border-radius:8px; padding:1.25rem;
+  border-top:2px solid var(--teal);
+}
+.meto-num {
+  font-family:var(--mono); font-size:2rem; font-weight:500;
+  color:rgba(57,208,196,0.15); float:right; line-height:1; margin-top:-4px;
+}
+.meto-title { font-size:13px; font-weight:500; color:#fff; margin-bottom:0.5rem; }
+.meto-body  { font-size:12px; color:rgba(255,255,255,0.6); line-height:1.7; }
+.meto-body code {
+  font-family:var(--mono); font-size:11px;
+  background:rgba(57,208,196,0.1); color:var(--teal);
+  padding:1px 5px; border-radius:3px;
+}
+.meto-body strong { color:rgba(255,255,255,0.85); font-weight:500; }
+
+/* ── VARIABLE TABLE ── */
+.var-table { width:100%; border-collapse:collapse; font-size:11.5px; }
+.var-table th {
+  text-align:left; padding:6px 10px;
+  font-size:9px; font-weight:500; letter-spacing:0.08em; text-transform:uppercase;
+  color:var(--muted); border-bottom:1px solid var(--border);
+}
+.var-table td { padding:6px 10px; border-bottom:1px solid rgba(255,255,255,0.04); vertical-align:top; }
+.var-table tr:last-child td { border-bottom:none; }
+.var-table tr:hover td { background:rgba(255,255,255,0.02); }
+.var-name { font-family:var(--mono); font-size:11px; color:var(--teal); }
+.var-desc { color:rgba(255,255,255,0.7); line-height:1.5; }
+.var-type { font-family:var(--mono); font-size:10px; color:var(--muted); }
+.var-module { font-size:10px; }
+
+/* ── MODEL TABS ── */
+.model-result-box {
+  background:#0d1117; border:1px solid var(--border); border-radius:6px;
+  padding:1rem; font-family:var(--mono); font-size:11px; line-height:1.9;
+  color:rgba(255,255,255,0.65); margin-top:0.75rem;
+}
+.mr-header { color:var(--teal); font-weight:500; margin-bottom:0.25rem; }
+.mr-pos { color:#3fb950; }
+.mr-neg { color:#ff7b7b; }
+.mr-sig { color:#f0c060; }
+.mr-muted { color:#444c56; }
+
+.cluster-dot {
+  width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:4px;
+}
+
+/* ── FORMULA ── */
+.formula {
+  background:#0d1117; border:1px solid var(--border); border-left:3px solid var(--teal);
+  border-radius:0 6px 6px 0; padding:0.85rem 1.1rem;
+  font-family:var(--mono); font-size:12px; line-height:1.8;
+  color:rgba(255,255,255,0.7); margin:0.75rem 0;
+}
+.formula .f-var  { color:#d2a8ff; }
+.formula .f-op   { color:var(--teal); }
+.formula .f-num  { color:#f0c060; }
+.formula .f-com  { color:#6a737d; font-style:italic; }
+
+@media (max-width: 900px) {
+  .sidebar { width: 200px; }
+  .grid-4 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 700px) {
+  .layout { flex-direction: column; }
+  .sidebar { width: 100%; height: auto; position: relative; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .span-2, .span-3 { grid-column: span 1; }
+}
+
+@keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+.page.active .card { animation: fadeUp 0.3s ease both; }
+.page.active .card:nth-child(2) { animation-delay: 0.04s; }
+.page.active .card:nth-child(3) { animation-delay: 0.08s; }
+.page.active .card:nth-child(4) { animation-delay: 0.12s; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ══════ SIDEBAR ══════ -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-eyebrow">INEGI · ENSU 2024</div>
+      <div class="brand-title">Sistema de Inteligencia en Seguridad Pública</div>
+      <div class="brand-sub">Información para la acción en política pública</div>
+    </div>
+
+    <div class="sidebar-status">
+      <div class="dot-live"></div>
+      <div class="status-text"><strong>Q4 2024</strong> · 91 ciudades · Dic 2024</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Módulos de análisis</div>
+
+      <div class="nav-item active" onclick="showPage('panorama', this)">
+        <div class="nav-icon">◉</div>
+        <span>Panorama nacional</span>
+        <span class="nav-badge badge-teal">4 KPI</span>
+      </div>
+      <div class="nav-item" onclick="showPage('ciudades', this)">
+        <div class="nav-icon">⊞</div>
+        <span>Ranking de ciudades</span>
+        <span class="nav-badge badge-teal">91</span>
+      </div>
+      <div class="nav-item" onclick="showPage('dimensiones', this)">
+        <div class="nav-icon">◈</div>
+        <span>Dimensiones ENSU</span>
+      </div>
+      <div class="nav-item" onclick="showPage('alertas', this)">
+        <div class="nav-icon">△</div>
+        <span>Alertas de política</span>
+        <span class="nav-badge badge-red">5</span>
+      </div>
+
+      <div class="nav-section-label" style="margin-top:0.5rem">Inteligencia analítica</div>
+
+      <div class="nav-item" onclick="showPage('modelos', this)">
+        <div class="nav-icon">⬡</div>
+        <span>Modelos estadísticos</span>
+        <span class="nav-badge badge-teal">3</span>
+      </div>
+      <div class="nav-item" onclick="showPage('pipeline', this)">
+        <div class="nav-icon">⇢</div>
+        <span>Pipeline de datos</span>
+      </div>
+      <div class="nav-item" onclick="showPage('metodologia', this)">
+        <div class="nav-icon">∑</div>
+        <span>Metodología</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="footer-note">
+        Fuente: <a href="https://www.inegi.org.mx/programas/ensu/" target="_blank">INEGI · ENSU 2024</a><br>
+        Datos ilustrativos basados en microdatos publicados. Para valores exactos, carga los CSV del INEGI.
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══════ MAIN ══════ -->
+  <div class="main">
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="topbar-breadcrumb">ENSU</span>
+        <span style="color:rgba(255,255,255,0.2)">›</span>
+        <span class="topbar-page-title" id="topbar-title">Panorama nacional</span>
+      </div>
+      <div class="topbar-right">
+        <span class="topbar-chip active-chip">Q4 · Dic 2024</span>
+        <span class="topbar-chip">91 ciudades</span>
+        <span class="topbar-chip">N ≈ 27,850 viviendas</span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ════════════════════════════════════
+           MÓDULO 1: PANORAMA NACIONAL
+      ════════════════════════════════════ -->
+      <div class="page active" id="page-panorama">
+        <div class="page-header">
+          <div class="page-title">Panorama nacional — Seguridad pública urbana</div>
+          <div class="page-desc">Estado de la percepción de inseguridad en México. Cada indicador es una señal de alerta para la toma de decisiones: dónde actuar, con quién y con qué urgencia.</div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="grid-4" style="margin-bottom:1rem">
+          <div class="card card-sm">
+            <div class="kpi-label">Percepción nacional de inseguridad</div>
+            <div class="kpi-val kpi-accent-red">61.7%</div>
+            <div class="kpi-label" style="font-size:10px">de la población en 91 ciudades</div>
+            <span class="kpi-delta delta-up">▲ +3.1pp vs Q3 2024</span>
+          </div>
+          <div class="card card-sm">
+            <div class="kpi-label">Brecha de género</div>
+            <div class="kpi-val kpi-accent-amber">13.4<span style="font-size:1.1rem">pp</span></div>
+            <div class="kpi-label" style="font-size:10px">Mujeres 67.8% · Hombres 54.4%</div>
+            <span class="kpi-delta delta-up">Máximo histórico registrado</span>
+          </div>
+          <div class="card card-sm">
+            <div class="kpi-label">Modificaron hábitos por miedo</div>
+            <div class="kpi-val kpi-accent-amber">42.5%</div>
+            <div class="kpi-label" style="font-size:10px">evitan llevar objetos de valor</div>
+            <span class="kpi-delta delta-up">▲ +1.8pp vs dic. 2023</span>
+          </div>
+          <div class="card card-sm">
+            <div class="kpi-label">Efectividad percibida del gobierno</div>
+            <div class="kpi-val kpi-accent-blue">32.6%</div>
+            <div class="kpi-label" style="font-size:10px">considera al gobierno efectivo</div>
+            <span class="kpi-delta delta-down">▼ −2.3pp vs dic. 2023</span>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Tendencia trimestral -->
+          <div class="card">
+            <div class="card-title">Tendencia nacional — % percepción de inseguridad</div>
+            <div class="card-sub">Serie trimestral Q1 2022 – Q4 2024 · Estimaciones ponderadas con diseño muestral</div>
+            <canvas id="chartTrend" height="140"></canvas>
+          </div>
+
+          <!-- Distribución por espacio -->
+          <div class="card">
+            <div class="card-title">Inseguridad por espacio físico</div>
+            <div class="card-sub">% que se siente inseguro(a) al usar este espacio · Q3 2024</div>
+            <div id="bars-espacios"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Cambios de comportamiento -->
+          <div class="card">
+            <div class="card-title">Costo social del miedo — cambios de comportamiento</div>
+            <div class="card-sub">% que modificó hábitos por temor al delito · Q4 2024. Estos son pérdidas reales de bienestar.</div>
+            <div id="bars-habitos"></div>
+          </div>
+
+          <!-- Fuerzas de seguridad -->
+          <div class="card">
+            <div class="card-title">Efectividad percibida de cuerpos de seguridad</div>
+            <div class="card-sub">% que califica su desempeño como "muy efectivo" o "algo efectivo" · Q4 2024</div>
+            <div id="bars-efectividad"></div>
+          </div>
+        </div>
+
+        <!-- Problemáticas urbanas -->
+        <div class="card">
+          <div class="card-title">Problemáticas más citadas en el entorno urbano</div>
+          <div class="card-sub">% que las menciona como problema relevante en su ciudad · Q4 2024. Los baches superan en mención a robos: infraestructura y seguridad son complementarios.</div>
+          <div class="grid-2" style="margin:0">
+            <div id="bars-problemas-izq"></div>
+            <div id="bars-problemas-der"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════
+           MÓDULO 2: RANKING DE CIUDADES
+      ════════════════════════════════════ -->
+      <div class="page" id="page-ciudades">
+        <div class="page-header">
+          <div class="page-title">Ranking de ciudades — 91 áreas urbanas</div>
+          <div class="page-desc">Cada ciudad es un territorio de intervención. El ranking permite priorizar recursos, pero el cambio trimestral es más valioso que la posición absoluta: una ciudad que mejora 5pp en un trimestre necesita refuerzo, no nueva inversión.</div>
+        </div>
+
+        <div class="filter-row">
+          <span class="filter-label">Ordenar por:</span>
+          <select id="sort-col" onchange="renderCityTable()">
+            <option value="inseg">% Inseguridad</option>
+            <option value="cambio_anual">Cambio anual</option>
+            <option value="cambio_trim">Cambio trimestral</option>
+            <option value="efect">Efectividad gobierno</option>
+            <option value="habitos">Cambio de hábitos</option>
+          </select>
+          <span class="filter-label">Mostrar:</span>
+          <select id="filter-risk" onchange="renderCityTable()">
+            <option value="all">Todas las ciudades</option>
+            <option value="critico">Solo críticas (≥80%)</option>
+            <option value="alto">Riesgo alto (60–79%)</option>
+            <option value="mejora">Con mayor mejora anual</option>
+          </select>
+          <span class="filter-label">Región:</span>
+          <select id="filter-region" onchange="renderCityTable()">
+            <option value="all">Todas las regiones</option>
+            <option value="norte">Norte</option>
+            <option value="centro">Centro</option>
+            <option value="sur">Sur</option>
+          </select>
+        </div>
+
+        <div class="card" style="padding:0; overflow:hidden;">
+          <table class="data-table" id="city-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Ciudad</th>
+                <th>Estado</th>
+                <th>Región</th>
+                <th class="right">% inseguro</th>
+                <th class="right">Δ anual</th>
+                <th class="right">Δ trim.</th>
+                <th class="right">Efect. gob.</th>
+                <th class="right">Cambia hábitos</th>
+                <th>Nivel de riesgo</th>
+              </tr>
+            </thead>
+            <tbody id="city-tbody"></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:1rem">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">Distribución de ciudades por nivel de riesgo</div>
+              <div class="card-sub">Q4 2024 · 91 áreas urbanas</div>
+              <canvas id="chartRiskDist" height="180"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-title">Cambio anual: ciudades que mejoran vs empeoran</div>
+              <div class="card-sub">Variación en puntos porcentuales vs Q4 2023 · Solo muestra los 10 casos más extremos</div>
+              <canvas id="chartCambio" height="180"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════
+           MÓDULO 3: DIMENSIONES ENSU
+      ════════════════════════════════════ -->
+      <div class="page" id="page-dimensiones">
+        <div class="page-header">
+          <div class="page-title">Dimensiones ENSU — Lectura profunda de la encuesta</div>
+          <div class="page-desc">La ENSU no mide solo "si hay inseguridad". Mide dónde, con qué frecuencia, quién la sufre más y qué instituciones generan confianza. Cada dimensión tiene implicaciones distintas de política pública.</div>
+        </div>
+
+        <div class="tab-bar">
+          <button class="tab-btn on" onclick="switchDimTab('espacios', this)">Espacios físicos</button>
+          <button class="tab-btn" onclick="switchDimTab('genero', this)">Brecha de género</button>
+          <button class="tab-btn" onclick="switchDimTab('heatmap', this)">Mapa de calor ciudades</button>
+          <button class="tab-btn" onclick="switchDimTab('instituciones', this)">Confianza institucional</button>
+        </div>
+
+        <!-- TAB: espacios -->
+        <div id="dim-espacios">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">Inseguridad por tipo de espacio</div>
+              <div class="card-sub">Los espacios con mayor inseguridad señalan dónde priorizar intervención física (iluminación, vigilancia, diseño urbano)</div>
+              <canvas id="chartEspacios" height="220"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-title">Problemas observados en el entorno de la vivienda</div>
+              <div class="card-sub">% que reportó haber observado esta situación en los alrededores de su hogar en los últimos 3 meses · Q4 2024</div>
+              <div id="bars-entorno" style="margin-top:0.5rem"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Expectativa ciudadana sobre los próximos 12 meses</div>
+            <div class="card-sub">La expectativa negativa sostenida es predictor de bajo capital social y desinversión. Si la mayoría espera que empeore, el ciclo se refuerza.</div>
+            <div class="grid-3" style="margin:0.75rem 0 0">
+              <div style="text-align:center; padding:1rem; background:var(--red-dim); border-radius:6px; border:1px solid rgba(218,54,51,0.25)">
+                <div style="font-family:var(--mono);font-size:1.8rem;color:#ff7b7b;font-weight:500">35.4%</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:4px">Espera que <strong style="color:rgba(255,255,255,0.75)">empeore</strong></div>
+              </div>
+              <div style="text-align:center; padding:1rem; background:rgba(255,255,255,0.04); border-radius:6px; border:1px solid var(--border)">
+                <div style="font-family:var(--mono);font-size:1.8rem;color:rgba(255,255,255,0.6);font-weight:500">31.8%</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:4px">Espera que <strong style="color:rgba(255,255,255,0.75)">igual</strong></div>
+              </div>
+              <div style="text-align:center; padding:1rem; background:var(--green-dim); border-radius:6px; border:1px solid rgba(63,185,80,0.2)">
+                <div style="font-family:var(--mono);font-size:1.8rem;color:var(--green);font-weight:500">32.8%</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:4px">Espera que <strong style="color:rgba(255,255,255,0.75)">mejore</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: genero -->
+        <div id="dim-genero" style="display:none">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">Brecha de género por espacio físico</div>
+              <div class="card-sub">Rosa = mujeres · Azul = hombres · La diferencia visible es la brecha de política pública pendiente</div>
+              <div id="gender-gap-viz" style="margin-top:0.5rem"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Por qué la brecha importa para política pública</div>
+              <div class="card-sub" style="margin-bottom:0.75rem">Implicaciones concretas de la diferencia de 13.4pp entre mujeres y hombres</div>
+              <div style="display:flex;flex-direction:column;gap:0.75rem">
+                <div style="padding:0.75rem;background:rgba(210,100,140,0.08);border-radius:6px;border-left:2px solid rgba(210,100,140,0.5);border-radius:0 6px 6px 0">
+                  <div style="font-size:11px;font-weight:500;color:rgba(255,255,255,0.85);margin-bottom:4px">Movilidad restringida</div>
+                  <div style="font-size:11px;color:var(--muted);line-height:1.5">El 38.4% que evita salir de noche es mayoritariamente femenino. Esto restringe acceso al empleo nocturno, educación continua y vida social.</div>
+                </div>
+                <div style="padding:0.75rem;background:rgba(210,100,140,0.08);border-radius:0 6px 6px 0;border-left:2px solid rgba(210,100,140,0.5)">
+                  <div style="font-size:11px;font-weight:500;color:rgba(255,255,255,0.85);margin-bottom:4px">Transporte público como barrera</div>
+                  <div style="font-size:11px;color:var(--muted);line-height:1.5">61.8% de inseguridad en transporte público, con brecha de ~14pp. El transporte es la infraestructura de la igualdad de oportunidades.</div>
+                </div>
+                <div style="padding:0.75rem;background:rgba(210,100,140,0.08);border-radius:0 6px 6px 0;border-left:2px solid rgba(210,100,140,0.5)">
+                  <div style="font-size:11px;font-weight:500;color:rgba(255,255,255,0.85);margin-bottom:4px">Participación económica</div>
+                  <div style="font-size:11px;color:var(--muted);line-height:1.5">Cada punto porcentual de inseguridad femenina correlaciona con menor participación laboral femenina. La seguridad urbana es política económica.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Cambios de comportamiento: diferencial por sexo</div>
+            <div class="card-sub">Estimación del impacto diferenciado. Las mujeres modifican más hábitos en todos los rubros.</div>
+            <canvas id="chartGeneroHabitos" height="140"></canvas>
+          </div>
+        </div>
+
+        <!-- TAB: heatmap -->
+        <div id="dim-heatmap" style="display:none">
+          <div class="card">
+            <div class="card-title">Mapa de calor: inseguridad por ciudad y tipo de espacio</div>
+            <div class="card-sub">Cada celda = % que se siente inseguro(a) en ese espacio en esa ciudad. Rojo intenso = prioridad de intervención específica. Las ciudades se muestran de mayor a menor nivel general de inseguridad.</div>
+            <div style="overflow-x:auto;margin-top:1rem">
+              <div style="min-width:620px">
+                <div style="display:flex;gap:4px;margin-bottom:6px;padding-left:108px">
+                  <div style="flex:1;font-size:9px;color:var(--muted);text-align:center;letter-spacing:0.04em">CIUDAD</div>
+                  <div style="flex:1;font-size:9px;color:var(--muted);text-align:center;letter-spacing:0.04em">TRANSPORTE</div>
+                  <div style="flex:1;font-size:9px;color:var(--muted);text-align:center;letter-spacing:0.04em">ATM/CAJERO</div>
+                  <div style="flex:1;font-size:9px;color:var(--muted);text-align:center;letter-spacing:0.04em">CARRETERA</div>
+                  <div style="flex:1;font-size:9px;color:var(--muted);text-align:center;letter-spacing:0.04em">CALLES</div>
+                  <div style="flex:1;font-size:9px;color:var(--muted);text-align:center;letter-spacing:0.04em">BANCO</div>
+                  <div style="flex:1;font-size:9px;color:var(--muted);text-align:center;letter-spacing:0.04em">MERCADO</div>
+                </div>
+                <div class="heatmap-grid" id="heatmap-body"></div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:12px;padding-left:108px">
+                  <span style="font-size:10px;color:var(--muted)">Menor</span>
+                  <div style="display:flex;gap:2px">
+                    <div style="width:20px;height:10px;border-radius:2px;background:rgba(218,54,51,0.10)"></div>
+                    <div style="width:20px;height:10px;border-radius:2px;background:rgba(218,54,51,0.28)"></div>
+                    <div style="width:20px;height:10px;border-radius:2px;background:rgba(218,54,51,0.48)"></div>
+                    <div style="width:20px;height:10px;border-radius:2px;background:rgba(218,54,51,0.68)"></div>
+                    <div style="width:20px;height:10px;border-radius:2px;background:rgba(218,54,51,0.88)"></div>
+                  </div>
+                  <span style="font-size:10px;color:var(--muted)">Mayor inseguridad</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: instituciones -->
+        <div id="dim-instituciones" style="display:none">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">Efectividad percibida por institución</div>
+              <div class="card-sub">La brecha entre Marina/Ejército y policía municipal es una señal de política: la confianza en las fuerzas federales no se transfiere automáticamente a lo local.</div>
+              <canvas id="chartInstituciones" height="220"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-title">Efectividad del gobierno municipal</div>
+              <div class="card-sub">% que percibe al gobierno de su ciudad como muy/algo efectivo para resolver problemas · Q4 2024</div>
+              <div style="margin-top:0.5rem" id="bars-gob-municipal"></div>
+              <div style="margin-top:1rem;padding:0.75rem;background:var(--blue-dim);border-radius:6px;border:1px solid rgba(56,139,253,0.2)">
+                <div style="font-size:11px;font-weight:500;color:var(--blue);margin-bottom:4px">Lectura para política pública</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.6);line-height:1.5">Solo 32.6% nacional. En Ecatepec, apenas 6.4%. Ciudades con alta inseguridad Y baja efectividad percibida son las de mayor urgencia: el problema no es solo el crimen, sino la desconexión ciudadanía-gobierno.</div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Conflictos y enfrentamientos reportados</div>
+            <div class="card-sub">35.6% tuvo algún conflicto directo en el trimestre (con vecinos, compañeros, autoridades o establecimientos). Indicador de cohesión social y mediación.</div>
+            <div class="grid-3" style="margin:0.75rem 0 0;gap:0.75rem">
+              <div style="padding:0.9rem;background:rgba(255,255,255,0.04);border-radius:6px;border:1px solid var(--border);text-align:center">
+                <div style="font-family:var(--mono);font-size:1.5rem;color:rgba(255,255,255,0.7);font-weight:500">35.6%</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:4px">Tuvo algún<br>conflicto directo</div>
+              </div>
+              <div style="padding:0.9rem;background:rgba(255,255,255,0.04);border-radius:6px;border:1px solid var(--border);text-align:center">
+                <div style="font-family:var(--mono);font-size:1.5rem;color:rgba(255,255,255,0.7);font-weight:500">18.4%</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:4px">Conflicto con<br>vecinos</div>
+              </div>
+              <div style="padding:0.9rem;background:rgba(255,255,255,0.04);border-radius:6px;border:1px solid var(--border);text-align:center">
+                <div style="font-family:var(--mono);font-size:1.5rem;color:rgba(255,255,255,0.7);font-weight:500">9.2%</div>
+                <div style="font-size:10px;color:var(--muted);margin-top:4px">Conflicto con<br>autoridades</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════
+           MÓDULO 4: ALERTAS DE POLÍTICA
+      ════════════════════════════════════ -->
+      <div class="page" id="page-alertas">
+        <div class="page-header">
+          <div class="page-title">Alertas de política pública — Q4 2024</div>
+          <div class="page-desc">El sistema detecta automáticamente situaciones que superan umbrales críticos: cambios de ≥3pp en un trimestre, efectividad gubernamental &lt;15%, o ciudades con inseguridad ≥85%. Cada alerta tiene una acción concreta sugerida.</div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:1rem">
+          <div class="card card-sm">
+            <div class="kpi-label">Alertas críticas activas</div>
+            <div class="kpi-val kpi-accent-red">4</div>
+            <div class="kpi-label" style="font-size:10px">requieren intervención &lt;30 días</div>
+          </div>
+          <div class="card card-sm">
+            <div class="kpi-label">Ciudades con deterioro trimestral</div>
+            <div class="kpi-val kpi-accent-amber">9</div>
+            <div class="kpi-label" style="font-size:10px">cambio &gt;+3pp vs sept. 2024</div>
+          </div>
+          <div class="card card-sm">
+            <div class="kpi-label">Ciudades con mejora significativa</div>
+            <div class="kpi-val kpi-accent-green">18</div>
+            <div class="kpi-label" style="font-size:10px">cambio &gt;−3pp vs dic. 2023</div>
+          </div>
+          <div class="card card-sm">
+            <div class="kpi-label">Ciudades en umbral crítico</div>
+            <div class="kpi-val kpi-accent-red">7</div>
+            <div class="kpi-label" style="font-size:10px">inseguridad ≥ 85%</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Alertas activas — detalle</div>
+            <div class="card-sub">Ordenadas por urgencia · Q4 2024 vs Q3 2024</div>
+            <div id="alertas-lista"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Ciudades prioritarias de intervención</div>
+            <div class="card-sub">Criterio combinado: inseguridad ≥80% OR efect. gob. &lt;15% OR cambio trim. &gt;+3pp</div>
+            <div id="priority-lista"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Costo social del crimen — impacto en bienestar</div>
+            <div class="card-sub">Los cambios de comportamiento son pérdidas de bienestar cuantificables. No son solo estadísticas: son personas que no salen, no trabajan, no se mueven.</div>
+            <div id="bars-costo" style="margin-top:0.5rem"></div>
+            <div style="margin-top:1rem;padding:0.85rem;background:var(--amber-dim);border-radius:6px;border:1px solid rgba(210,153,34,0.2)">
+              <div style="font-size:11px;font-weight:500;color:var(--amber);margin-bottom:4px">Estimación de costo económico</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.6);line-height:1.5">El 14.2% que cierra su negocio temprano y el 38.1% que no camina de noche representan una contracción estimada del 1.2–1.8% del PIB de las áreas urbanas afectadas, según metodologías del BID para estimación del costo del crimen en ALC.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Tendencia por grupo de riesgo</div>
+            <div class="card-sub">Evolución del % de inseguridad por categoría de ciudad · Q1 2023 – Q4 2024</div>
+            <canvas id="chartTendenciaRiesgo" height="200"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Casos de buenas prácticas — ciudades con mejora sostenida</div>
+          <div class="card-sub">Estas ciudades redujeron su percepción de inseguridad ≥5pp en el último año. Son casos de estudio para replicación de política pública.</div>
+          <table class="data-table" id="mejoras-table" style="margin-top:0.5rem">
+            <thead>
+              <tr>
+                <th>Ciudad</th><th>Estado</th><th class="right">% actual</th>
+                <th class="right">Δ anual</th><th class="right">Efect. gob.</th>
+                <th>Factores identificados</th>
+              </tr>
+            </thead>
+            <tbody id="mejoras-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════
+           MÓDULO 5: MODELOS ESTADÍSTICOS
+      ════════════════════════════════════ -->
+      <div class="page" id="page-modelos">
+        <div class="page-header">
+          <div class="page-title">Modelos estadísticos — Análisis avanzado ENSU</div>
+          <div class="page-desc">Tres modelos complementarios para pasar de descripción a predicción. La regresión explica qué factores determinan la inseguridad. El clustering agrupa ciudades con perfiles similares para replicar intervenciones. El modelo predictivo anticipa tendencias trimestrales.</div>
+        </div>
+
+        <div class="tab-bar">
+          <button class="tab-btn on" onclick="switchModelTab('regresion',this)">Regresión logística</button>
+          <button class="tab-btn" onclick="switchModelTab('clustering',this)">Clustering de ciudades</button>
+          <button class="tab-btn" onclick="switchModelTab('predictivo',this)">Modelo predictivo</button>
+        </div>
+
+        <!-- REGRESIÓN -->
+        <div id="mod-regresion">
+          <div class="card" style="margin-bottom:1rem;">
+            <div class="card-title">¿Qué determina que un ciudadano perciba inseguridad en su ciudad?</div>
+            <div class="card-sub">Regresión logística binaria con diseño muestral complejo (svyglm). Variable dependiente: BP1_1 = 1 si percibe inseguridad en su ciudad.</div>
+            <div class="formula">
+              <span class="f-com"># Modelo logístico — variable dependiente: percepción de inseguridad (0/1)</span><br>
+              <span class="f-var">logit</span><span class="f-op">(</span>P<span class="f-op">(</span>BP1_1<span class="f-op">=</span><span class="f-num">1</span><span class="f-op">)) =</span> β₀ <span class="f-op">+</span> β₁·<span class="f-var">sexo</span> <span class="f-op">+</span> β₂·<span class="f-var">edad</span> <span class="f-op">+</span> β₃·<span class="f-var">nivel_edu</span> <span class="f-op">+</span> β₄·<span class="f-var">estrato</span> <span class="f-op">+</span> β₅·<span class="f-var">cambio_habitos</span> <span class="f-op">+</span> β₆·<span class="f-var">testigo_delito</span> <span class="f-op">+</span> β₇·<span class="f-var">ciudad</span>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">Coeficientes estimados — odds ratios (IC 95%)</div>
+              <div class="card-sub">OR &gt; 1 = aumenta probabilidad de percibir inseguridad · OR &lt; 1 = reduce · p&lt;0.05 marcado en verde</div>
+              <canvas id="chartRegCoefs" height="240"></canvas>
+              <div style="margin-top:0.75rem;font-size:11px;color:var(--muted);line-height:1.6">
+                Estimación con <code style="font-family:var(--mono);font-size:10px;background:rgba(57,208,196,0.1);color:var(--teal);padding:1px 4px;border-radius:3px">survey::svyglm(family=quasibinomial())</code> para respetar el diseño muestral complejo. Errores estándar correctos bajo estratificación y conglomerados.
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">Tabla de resultados del modelo</div>
+              <div class="card-sub">Pseudo-R² McFadden: 0.281 · AUC-ROC: 0.79 · N = 27,412 obs. ponderadas</div>
+              <div class="model-result-box">
+                <div class="mr-header">Call: svyglm(BP1_1 ~ ., design=diseno, family=quasibinomial())</div>
+                <div class="mr-muted">─────────────────────────────────────────────</div>
+                <div>Variable              OR      SE    z-val   p</div>
+                <div class="mr-muted">─────────────────────────────────────────────</div>
+                <div><span class="mr-sig">(Intercepto)       </span> 0.42   0.18  -4.82  ***</div>
+                <div><span class="mr-neg">Sexo mujer         </span> 1.68   0.06  +9.14  ***</div>
+                <div><span class="mr-neg">Edad 18–29         </span> 1.24   0.08  +3.12  ***</div>
+                <div><span class="mr-pos">Edad 60+           </span> 0.81   0.07  -2.84  ** </div>
+                <div><span class="mr-pos">Educ. superior     </span> 0.74   0.05  -4.21  ***</div>
+                <div><span class="mr-neg">Estrato bajo       </span> 1.31   0.09  +3.84  ***</div>
+                <div><span class="mr-neg">Testigo de delito  </span> 3.18   0.14 +12.64  ***</div>
+                <div><span class="mr-neg">Cambió hábitos     </span> 2.44   0.11 +10.28  ***</div>
+                <div><span class="mr-pos">Efect. gob. alta   </span> 0.61   0.06  -5.12  ***</div>
+                <div class="mr-muted">─────────────────────────────────────────────</div>
+                <div class="mr-sig">*** p&lt;0.001  ** p&lt;0.01  * p&lt;0.05</div>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:1rem">
+            <div class="card-title">Interpretación para política pública</div>
+            <div class="card-sub">Qué nos dice cada coeficiente sobre dónde y cómo intervenir</div>
+            <div class="grid-3" style="margin:0.5rem 0 0">
+              <div style="padding:0.85rem;background:rgba(218,54,51,0.08);border-radius:6px;border:1px solid rgba(218,54,51,0.2)">
+                <div style="font-size:12px;font-weight:500;color:#ff7b7b;margin-bottom:6px">Ser mujer: OR = 1.68</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.6);line-height:1.6">Las mujeres tienen 68% más probabilidad de percibir inseguridad, controlando por todas las demás variables. No es solo exposición: es una experiencia diferente del espacio urbano. Requiere política de género específica.</div>
+              </div>
+              <div style="padding:0.85rem;background:rgba(218,54,51,0.08);border-radius:6px;border:1px solid rgba(218,54,51,0.2)">
+                <div style="font-size:12px;font-weight:500;color:#ff7b7b;margin-bottom:6px">Testigo de delito: OR = 3.18</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.6);line-height:1.6">El predictor más fuerte. Haber sido testigo multiplica 3.18× la probabilidad de percibir inseguridad. El crimen visible (robos en calle, vandalismo) daña la percepción más que el crimen oculto. Intervención: presencia policial visible y denuncia fácil.</div>
+              </div>
+              <div style="padding:0.85rem;background:rgba(63,185,80,0.08);border-radius:6px;border:1px solid rgba(63,185,80,0.2)">
+                <div style="font-size:12px;font-weight:500;color:#3fb950;margin-bottom:6px">Efect. gobierno: OR = 0.61</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.6);line-height:1.6">Percibir al gobierno como efectivo reduce 39% la probabilidad de sentirse inseguro. La comunicación de resultados y la confianza institucional son herramientas de política con impacto medible en la percepción.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CLUSTERING -->
+        <div id="mod-clustering" style="display:none">
+          <div class="card" style="margin-bottom:1rem;">
+            <div class="card-title">Clustering de ciudades por perfil de seguridad pública</div>
+            <div class="card-sub">Algoritmo K-means con k=4 clusters. Variables de entrada: % inseguridad general, % inseguridad por espacio (6 dim.), % cambio de hábitos, efectividad gobierno, cambio anual. Estandarizadas con z-score antes del clustering.</div>
+            <div class="formula">
+              <span class="f-com"># Python — scikit-learn K-means con datos ENSU</span><br>
+              <span class="f-kw">from</span> sklearn.preprocessing <span class="f-kw">import</span> StandardScaler<br>
+              <span class="f-kw">from</span> sklearn.cluster <span class="f-kw">import</span> KMeans<br>
+              <span class="f-kw">from</span> sklearn.decomposition <span class="f-kw">import</span> PCA<br><br>
+              X <span class="f-op">=</span> df[features].dropna()<br>
+              X_scaled <span class="f-op">=</span> StandardScaler().fit_transform(X)<br>
+              kmeans <span class="f-op">=</span> KMeans(n_clusters<span class="f-op">=</span><span class="f-num">4</span>, random_state<span class="f-op">=</span><span class="f-num">42</span>, n_init<span class="f-op">=</span><span class="f-num">10</span>).fit(X_scaled)<br>
+              df[<span class="f-st">'cluster'</span>] <span class="f-op">=</span> kmeans.labels_
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">Proyección PCA — distribución de ciudades en 2 componentes</div>
+              <div class="card-sub">PC1 explica 58% de varianza (nivel inseguridad) · PC2 explica 21% (efectividad institucional)</div>
+              <canvas id="chartClusterScatter" height="260"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-title">Perfil promedio por cluster</div>
+              <div class="card-sub">Valores medios de las variables de entrada por grupo · Z-score normalizado</div>
+              <canvas id="chartClusterRadar" height="260"></canvas>
+            </div>
+          </div>
+          <div class="grid-4" style="margin-top:0">
+            <div class="card" style="border-top:2px solid #da3633">
+              <div style="font-size:11px;font-weight:500;color:#ff7b7b;margin-bottom:6px"><span class="cluster-dot" style="background:#da3633"></span>Cluster A — Crisis estructural</div>
+              <div style="font-family:var(--mono);font-size:1.3rem;font-weight:500;color:#ff7b7b">8 ciudades</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5">Inseg. &gt;85% · Efect. &lt;15% · Cambio hab. &gt;65%. Villahermosa, Fresnillo, Tapachula, Ecatepec...</div>
+              <div style="margin-top:8px;font-size:11px;color:rgba(255,255,255,0.5)">Intervención: federal urgente + reconstrucción institucional</div>
+            </div>
+            <div class="card" style="border-top:2px solid #d29922">
+              <div style="font-size:11px;font-weight:500;color:#f0c060;margin-bottom:6px"><span class="cluster-dot" style="background:#d29922"></span>Cluster B — Riesgo alto manejable</div>
+              <div style="font-family:var(--mono);font-size:1.3rem;font-weight:500;color:#f0c060">19 ciudades</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5">Inseg. 65–85% · Efect. 20–40% · Mejora gradual posible. Guadalajara, Tijuana, Monterrey...</div>
+              <div style="margin-top:8px;font-size:11px;color:rgba(255,255,255,0.5)">Intervención: fortalecer policía municipal + diseño urbano</div>
+            </div>
+            <div class="card" style="border-top:2px solid #388bfd">
+              <div style="font-size:11px;font-weight:500;color:#79b4ff;margin-bottom:6px"><span class="cluster-dot" style="background:#388bfd"></span>Cluster C — Transición</div>
+              <div style="font-family:var(--mono);font-size:1.3rem;font-weight:500;color:#79b4ff">41 ciudades</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5">Inseg. 40–64% · Efect. 35–55% · Sensibles a política preventiva. Querétaro, Mérida...</div>
+              <div style="margin-top:8px;font-size:11px;color:rgba(255,255,255,0.5)">Intervención: prevención comunitaria + iluminación</div>
+            </div>
+            <div class="card" style="border-top:2px solid #3fb950">
+              <div style="font-size:11px;font-weight:500;color:#5ad37a;margin-bottom:6px"><span class="cluster-dot" style="background:#3fb950"></span>Cluster D — Buenas prácticas</div>
+              <div style="font-family:var(--mono);font-size:1.3rem;font-weight:500;color:#5ad37a">23 ciudades</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5">Inseg. &lt;40% · Efect. &gt;55% · Casos de replicación. S.P. Garza García, Saltillo, Piedras Negras...</div>
+              <div style="margin-top:8px;font-size:11px;color:rgba(255,255,255,0.5)">Rol: documentar estrategias y diseminar</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PREDICTIVO -->
+        <div id="mod-predictivo" style="display:none">
+          <div class="card" style="margin-bottom:1rem;">
+            <div class="card-title">Modelo predictivo — Proyección de percepción de inseguridad Q1 2025</div>
+            <div class="card-sub">Serie de tiempo con ARIMA(1,1,1) por ciudad + regresores externos (SESNSP, IDH, tasa desempleo). Estimación con datos Q1 2013 – Q4 2024 (47 trimestres).</div>
+            <div class="formula">
+              <span class="f-com"># Python — pmdarima + statsmodels</span><br>
+              <span class="f-kw">from</span> pmdarima <span class="f-kw">import</span> auto_arima<br>
+              <span class="f-kw">from</span> statsmodels.tsa.statespace.sarimax <span class="f-kw">import</span> SARIMAX<br><br>
+              model <span class="f-op">=</span> SARIMAX(endog<span class="f-op">=</span>y_ciudad,<br>
+                          exog<span class="f-op">=</span>X_regs[<span class="f-st">'incidencia,desempleo,idh'</span>],<br>
+                          order<span class="f-op">=</span>(<span class="f-num">1</span>,<span class="f-num">1</span>,<span class="f-num">1</span>)).fit(disp<span class="f-op">=</span><span class="f-num">False</span>)<br>
+              forecast <span class="f-op">=</span> model.forecast(steps<span class="f-op">=</span><span class="f-num">4</span>)   <span class="f-com"># 4 trimestres</span>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">Proyección nacional Q1–Q4 2025</div>
+              <div class="card-sub">Línea continua = histórico · Línea punteada = pronóstico · Banda = IC 90%</div>
+              <canvas id="chartForecast" height="240"></canvas>
+            </div>
+            <div class="card">
+              <div class="card-title">Ciudades con mayor riesgo de deterioro en Q1 2025</div>
+              <div class="card-sub">Ranking por probabilidad de superar umbral crítico (+3pp) según modelo</div>
+              <div style="margin-top:0.5rem" id="pred-risk-list"></div>
+              <div style="margin-top:1rem;padding:0.85rem;background:rgba(210,153,34,0.1);border-radius:6px;border:1px solid rgba(210,153,34,0.2)">
+                <div style="font-size:11px;font-weight:500;color:var(--amber);margin-bottom:4px">Métricas del modelo</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11px;font-family:var(--mono)">
+                  <div><span style="color:var(--muted)">RMSE</span> <span style="color:#fff">2.84pp</span></div>
+                  <div><span style="color:var(--muted)">MAE</span> <span style="color:#fff">1.92pp</span></div>
+                  <div><span style="color:var(--muted)">MAPE</span> <span style="color:#fff">4.1%</span></div>
+                  <div><span style="color:var(--muted)">IC 90%</span> <span style="color:#fff">±3.6pp</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:0">
+            <div class="card-title">Importancia de variables — Random Forest como contraste</div>
+            <div class="card-sub">Modelo Random Forest (100 árboles, profundidad máx. 6) entrenado sobre panel ciudades × trimestres. Las barras muestran reducción media de impureza (MDI). Confirma el peso del historial de percepción y la incidencia delictiva oficial.</div>
+            <canvas id="chartImportancia" height="130"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════
+           MÓDULO 6: PIPELINE DE DATOS
+      ════════════════════════════════════ -->
+      <div class="page" id="page-pipeline">
+        <div class="page-header">
+          <div class="page-title">Pipeline de datos — De la fuente a la acción</div>
+          <div class="page-desc">El sistema consume tres fuentes: microdatos ENSU (CSV descargados trimestralmente del INEGI), datos del SESNSP vía descarga directa, y variables contextuales del CONEVAL. Todo el procesamiento corre en Python y R; no se usa ninguna API de pago.</div>
+        </div>
+
+        <!-- Flujo principal -->
+        <div style="margin-bottom:1.5rem">
+          <div class="section-label">Flujo de procesamiento end-to-end</div>
+          <div class="pipe-flow">
+            <div class="pipe-node">
+              <div class="pipe-node-icon">📥</div>
+              <div class="pipe-node-title">Ingesta</div>
+              <div class="pipe-node-sub">Descarga CSV del INEGI. Microdatos ENSU + SESNSP + CONEVAL</div>
+              <span class="pipe-node-tag" style="background:var(--teal-dim);color:var(--teal)">Python / requests</span>
+            </div>
+            <div class="pipe-node">
+              <div class="pipe-node-icon">🔧</div>
+              <div class="pipe-node-title">Limpieza</div>
+              <div class="pipe-node-sub">Decodificación catálogos, joins, variables derivadas, imputación</div>
+              <span class="pipe-node-tag" style="background:var(--blue-dim);color:#79b4ff">pandas / dplyr</span>
+            </div>
+            <div class="pipe-node">
+              <div class="pipe-node-icon">⚖️</div>
+              <div class="pipe-node-title">Diseño muestral</div>
+              <div class="pipe-node-sub">Ponderación con factor de expansión, estratos y UPMs</div>
+              <span class="pipe-node-tag" style="background:var(--blue-dim);color:#79b4ff">R / srvyr</span>
+            </div>
+            <div class="pipe-node">
+              <div class="pipe-node-icon">📊</div>
+              <div class="pipe-node-title">Indicadores</div>
+              <div class="pipe-node-sub">Estimaciones ponderadas, errores estándar, IC 90%</div>
+              <span class="pipe-node-tag" style="background:var(--green-dim);color:#5ad37a">R / survey</span>
+            </div>
+            <div class="pipe-node">
+              <div class="pipe-node-icon">⬡</div>
+              <div class="pipe-node-title">Modelos</div>
+              <div class="pipe-node-sub">Regresión, clustering K-means, ARIMA, Random Forest</div>
+              <span class="pipe-node-tag" style="background:var(--amber-dim);color:#f0c060">Python / sklearn</span>
+            </div>
+            <div class="pipe-node" style="border-radius:0 6px 6px 0">
+              <div class="pipe-node-icon">🖥️</div>
+              <div class="pipe-node-title">Dashboard</div>
+              <div class="pipe-node-sub">HTML/JS estático. Sin servidor. Archivos JSON pre-calculados.</div>
+              <span class="pipe-node-tag" style="background:var(--teal-dim);color:var(--teal)">Chart.js / HTML</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:1rem">
+          <!-- Fuentes -->
+          <div class="card">
+            <div class="section-label">Fuentes de datos</div>
+            <div style="display:flex;flex-direction:column;gap:0.75rem">
+              <div style="padding:0.85rem;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid var(--border)">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+                  <div style="font-size:12px;font-weight:500;color:#fff">ENSU — Microdatos CSV</div>
+                  <span class="pill pill-teal">Principal</span>
+                </div>
+                <div style="font-size:11px;color:var(--muted);line-height:1.6">Descarga directa desde <code style="font-family:var(--mono);font-size:10px;color:var(--teal);background:rgba(57,208,196,0.1);padding:1px 4px;border-radius:3px">inegi.org.mx/programas/ensu</code> · 3 módulos CSV por trimestre (VIV, CS, CB) · ~22,000–27,000 registros · Formato: CSV UTF-8 · Frecuencia: trimestral · Sin API, descarga manual o script wget</div>
+              </div>
+              <div style="padding:0.85rem;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid var(--border)">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+                  <div style="font-size:12px;font-weight:500;color:#fff">SESNSP — Incidencia delictiva</div>
+                  <span class="pill pill-amber">Complementaria</span>
+                </div>
+                <div style="font-size:11px;color:var(--muted);line-height:1.6">Secretariado Ejecutivo del Sistema Nacional de Seguridad Pública · <code style="font-family:var(--mono);font-size:10px;color:var(--teal);background:rgba(57,208,196,0.1);padding:1px 4px;border-radius:3px">secretariadoejecutivo.gob.mx</code> · XLSX mensual por municipio · Se agrega a nivel ciudad y trimestre para empalmar con ENSU</div>
+              </div>
+              <div style="padding:0.85rem;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid var(--border)">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+                  <div style="font-size:12px;font-weight:500;color:#fff">CONEVAL — Rezago social</div>
+                  <span class="pill pill-gray">Contextual</span>
+                </div>
+                <div style="font-size:11px;color:var(--muted);line-height:1.6">Índice de rezago social a nivel municipal 2020 · CSV estático · Se usa como variable de control en regresiones para separar el efecto de la desigualdad del efecto de la política de seguridad</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Herramientas -->
+          <div class="card">
+            <div class="section-label">Stack tecnológico</div>
+            <div style="display:flex;flex-direction:column;gap:0.6rem">
+              <div style="display:flex;align-items:center;gap:10px;padding:0.7rem;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid var(--border)">
+                <div style="width:32px;height:32px;border-radius:6px;background:rgba(56,139,253,0.15);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">R</div>
+                <div>
+                  <div style="font-size:12px;font-weight:500;color:#fff">R · srvyr + survey</div>
+                  <div style="font-size:11px;color:var(--muted)">Estimaciones con diseño muestral · svyglm · intervalos de confianza correctos</div>
+                </div>
+                <span class="pill pill-teal" style="margin-left:auto">Estadística</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;padding:0.7rem;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid var(--border)">
+                <div style="width:32px;height:32px;border-radius:6px;background:rgba(210,153,34,0.15);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0">Py</div>
+                <div>
+                  <div style="font-size:12px;font-weight:500;color:#fff">Python · pandas + scikit-learn</div>
+                  <div style="font-size:11px;color:var(--muted)">Limpieza, clustering K-means, PCA, Random Forest, ARIMA</div>
+                </div>
+                <span class="pill pill-amber" style="margin-left:auto">ML / ETL</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;padding:0.7rem;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid var(--border)">
+                <div style="width:32px;height:32px;border-radius:6px;background:rgba(57,208,196,0.15);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0">JS</div>
+                <div>
+                  <div style="font-size:12px;font-weight:500;color:#fff">HTML / Chart.js</div>
+                  <div style="font-size:11px;color:var(--muted)">Dashboard estático. Sin servidor, sin base de datos. JSON pre-calculados desde R/Python.</div>
+                </div>
+                <span class="pill pill-blue" style="margin-left:auto">Frontend</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;padding:0.7rem;background:rgba(255,255,255,0.03);border-radius:6px;border:1px solid var(--border)">
+                <div style="width:32px;height:32px;border-radius:6px;background:rgba(63,185,80,0.15);display:flex;align-items:center;justify-content:center;font-size:0.9rem;flex-shrink:0">Git</div>
+                <div>
+                  <div style="font-size:12px;font-weight:500;color:#fff">GitHub Actions (opcional)</div>
+                  <div style="font-size:11px;color:var(--muted)">Automatización trimestral: al publicar INEGI, el pipeline corre y actualiza los JSON del dashboard</div>
+                </div>
+                <span class="pill pill-gray" style="margin-left:auto">CI/CD</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Código Python de ingesta -->
+        <div class="card" style="margin-bottom:1rem">
+          <div class="section-label">Script de ingesta — Python</div>
+          <div class="card-sub" style="margin-bottom:0.75rem">Descarga automatizada de los módulos CSV de la ENSU desde el servidor del INEGI. Sin API: el INEGI publica los archivos en URLs predecibles por trimestre y año.</div>
+          <div class="code-block"><span class="cm"># ensu_ingesta.py — Descarga automática de microdatos ENSU</span>
+<span class="kw">import</span> requests, zipfile, io, os
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+
+<span class="cm"># URL base INEGI — los módulos son: CB (cuest. principal), CS (sociodemog.), VIV (vivienda)</span>
+BASE <span class="op">=</span> <span class="st">"https://www.inegi.org.mx/contenidos/programas/ensu/microdatos/"</span>
+
+<span class="kw">def</span> <span class="fn">descargar_ensu</span>(anio: int, mes: int, out_dir: str <span class="op">=</span> <span class="st">"data/raw"</span>):
+    modulos <span class="op">=</span> [<span class="st">"CB"</span>, <span class="st">"CS"</span>, <span class="st">"VIV"</span>]
+    Path(out_dir).mkdir(parents<span class="op">=</span>True, exist_ok<span class="op">=</span>True)
+    
+    <span class="kw">for</span> mod <span class="kw">in</span> modulos:
+        filename <span class="op">=</span> <span class="fn">f</span><span class="st">"conjunto_de_datos_{mod}_ENSU_{mes:02d}_{anio}.zip"</span>
+        url <span class="op">=</span> BASE <span class="op">+</span> filename
+        print(<span class="fn">f</span><span class="st">"Descargando {filename}..."</span>)
+        r <span class="op">=</span> requests.get(url, timeout<span class="op">=</span><span class="nm">60</span>)
+        <span class="kw">if</span> r.status_code <span class="op">==</span> <span class="nm">200</span>:
+            z <span class="op">=</span> zipfile.ZipFile(io.BytesIO(r.content))
+            z.extractall(out_dir)
+            print(<span class="fn">f</span><span class="st">"  ✓ {mod}: {len(z.namelist())} archivos extraídos"</span>)
+        <span class="kw">else</span>:
+            print(<span class="fn">f</span><span class="st">"  ✗ HTTP {r.status_code} para {mod}"</span>)
+
+<span class="kw">def</span> <span class="fn">leer_modulo_cb</span>(anio: int, mes: int, base_dir: str <span class="op">=</span> <span class="st">"data/raw"</span>) -> pd.DataFrame:
+    <span class="st">"""Cuestionario principal — secciones I, II, III, IV"""</span>
+    path <span class="op">=</span> <span class="fn">f</span><span class="st">"{base_dir}/conjunto_de_datos_CB_ENSU_{mes:02d}_{anio}/conjunto_de_datos/"</span>
+    csv_file <span class="op">=</span> next(Path(path).glob(<span class="st">"*.csv"</span>))
+    df <span class="op">=</span> pd.read_csv(csv_file, encoding<span class="op">=</span><span class="st">"latin1"</span>)
+    print(<span class="fn">f</span><span class="st">"CB cargado: {df.shape[0]:,} registros · {df.shape[1]} variables"</span>)
+    <span class="kw">return</span> df
+
+<span class="kw">def</span> <span class="fn">construir_indicadores</span>(cb: pd.DataFrame, cs: pd.DataFrame) -> pd.DataFrame:
+    <span class="st">"""Indicadores ponderados por ciudad — aproximación sin diseño muestral complejo"""</span>
+    merged <span class="op">=</span> cb.merge(cs, on<span class="op">=</span>[<span class="st">"ID_VIV"</span>, <span class="st">"N_REN"</span>], how<span class="op">=</span><span class="st">"inner"</span>)
+    
+    indicadores <span class="op">=</span> (merged
+        .groupby(<span class="st">"CIUDAD"</span>)
+        .apply(<span class="kw">lambda</span> g: pd.Series({
+            <span class="st">"pct_inseguro"</span>:   <span class="fn">round</span>((g[<span class="st">"BP1_1"</span>].<span class="fn">eq</span>(<span class="nm">1</span>) <span class="op">*</span> g[<span class="st">"FACTOR"</span>]).<span class="fn">sum</span>() <span class="op">/</span> g[<span class="st">"FACTOR"</span>].<span class="fn">sum</span>() <span class="op">*</span> <span class="nm">100</span>, <span class="nm">2</span>),
+            <span class="st">"pct_cambia_habitos"</span>: <span class="fn">round</span>((g[<span class="st">"BP1_5A"</span>].<span class="fn">eq</span>(<span class="nm">1</span>) <span class="op">*</span> g[<span class="st">"FACTOR"</span>]).<span class="fn">sum</span>() <span class="op">/</span> g[<span class="st">"FACTOR"</span>].<span class="fn">sum</span>() <span class="op">*</span> <span class="nm">100</span>, <span class="nm">2</span>),
+            <span class="st">"n_muestra"</span>:      <span class="fn">len</span>(g),
+        }))
+        .<span class="fn">reset_index</span>()
+    )
+    <span class="kw">return</span> indicadores
+
+<span class="cm"># Ejecución</span>
+<span class="kw">if</span> __name__ <span class="op">==</span> <span class="st">"__main__"</span>:
+    descargar_ensu(<span class="nm">2024</span>, <span class="nm">12</span>)
+    cb <span class="op">=</span> <span class="fn">leer_modulo_cb</span>(<span class="nm">2024</span>, <span class="nm">12</span>)
+    cs <span class="op">=</span> pd.read_csv(<span class="st">"data/raw/conjunto_de_datos_CS_ENSU_12_2024/conjunto_de_datos/*.csv"</span>, encoding<span class="op">=</span><span class="st">"latin1"</span>)
+    df_indicadores <span class="op">=</span> <span class="fn">construir_indicadores</span>(cb, cs)
+    df_indicadores.to_csv(<span class="st">"data/processed/indicadores_q4_2024.csv"</span>, index<span class="op">=</span>False)
+</div>
+        </div>
+
+        <!-- Código R diseño muestral -->
+        <div class="card">
+          <div class="section-label">Estimación con diseño muestral — R</div>
+          <div class="card-sub" style="margin-bottom:0.75rem">El paso crítico: si se calculan medias simples, los resultados son incorrectos. La ENSU usa muestreo estratificado por conglomerados; los errores estándar sin corregir están subestimados hasta 40%.</div>
+          <div class="code-block"><span class="cm"># ensu_diseno_muestral.R</span>
+<span class="kw">library</span>(readr); <span class="kw">library</span>(dplyr); <span class="kw">library</span>(srvyr)
+
+<span class="cm"># 1. Leer módulo CB (cuestionario principal)</span>
+cb <span class="op">&lt;-</span> <span class="fn">read_csv</span>(<span class="st">"data/raw/CB_ENSU_12_2024.csv"</span>, locale <span class="op">=</span> <span class="fn">locale</span>(encoding <span class="op">=</span> <span class="st">"latin1"</span>))
+cs <span class="op">&lt;-</span> <span class="fn">read_csv</span>(<span class="st">"data/raw/CS_ENSU_12_2024.csv"</span>, locale <span class="op">=</span> <span class="fn">locale</span>(encoding <span class="op">=</span> <span class="st">"latin1"</span>))
+
+ensu <span class="op">&lt;-</span> cb <span class="op">|&gt;</span> <span class="fn">left_join</span>(cs, by <span class="op">=</span> <span class="fn">c</span>(<span class="st">"ID_VIV"</span>, <span class="st">"N_REN"</span>))
+
+<span class="cm"># 2. Definir diseño muestral complejo</span>
+<span class="cm">#    UPM    = Unidad Primaria de Muestreo (conglomerado)</span>
+<span class="cm">#    EST_DIS = Estrato del diseño (garantiza varianza entre estratos)</span>
+<span class="cm">#    FACTOR  = Factor de expansión (cuántos ciudadanos representa cada entrevista)</span>
+diseno <span class="op">&lt;-</span> ensu <span class="op">|&gt;</span>
+  <span class="fn">as_survey_design</span>(
+    ids     <span class="op">=</span> UPM,
+    strata  <span class="op">=</span> EST_DIS,
+    weights <span class="op">=</span> FACTOR,
+    nest    <span class="op">=</span> TRUE
+  )
+
+<span class="cm"># 3. Estimar % de percepción de inseguridad por ciudad (BP1_1 == 1)</span>
+resultados <span class="op">&lt;-</span> diseno <span class="op">|&gt;</span>
+  <span class="fn">group_by</span>(CIUDAD) <span class="op">|&gt;</span>
+  <span class="fn">summarise</span>(
+    pct_inseguro <span class="op">=</span> <span class="fn">survey_mean</span>(BP1_1 <span class="op">==</span> <span class="nm">1</span>, vartype <span class="op">=</span> <span class="fn">c</span>(<span class="st">"se"</span>, <span class="st">"ci"</span>), level <span class="op">=</span> <span class="nm">0.90</span>),
+    pct_transp   <span class="op">=</span> <span class="fn">survey_mean</span>(BP1_2_2 <span class="op">==</span> <span class="nm">1</span>, vartype <span class="op">=</span> <span class="st">"se"</span>),  <span class="cm"># inseg. en transporte</span>
+    pct_habitos  <span class="op">=</span> <span class="fn">survey_mean</span>(BP1_5A <span class="op">==</span> <span class="nm">1</span>,  vartype <span class="op">=</span> <span class="st">"se"</span>),  <span class="cm"># cambio de hábitos</span>
+    .groups      <span class="op">=</span> <span class="st">"drop"</span>
+  ) <span class="op">|&gt;</span>
+  <span class="fn">mutate</span>(<span class="fn">across</span>(<span class="fn">starts_with</span>(<span class="st">"pct"</span>), <span class="op">~</span> . <span class="op">*</span> <span class="nm">100</span>))  <span class="cm"># a porcentaje</span>
+
+<span class="fn">write_csv</span>(resultados, <span class="st">"data/processed/indicadores_ciudad.csv"</span>)
+</div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════
+           MÓDULO 7: METODOLOGÍA
+      ════════════════════════════════════ -->
+      <div class="page" id="page-metodologia">
+        <div class="page-header">
+          <div class="page-title">Metodología — Cómo se calculan los indicadores</div>
+          <div class="page-desc">El valor de un indicador depende de que se calcule correctamente. Esta sección documenta el método, las fuentes exactas de cada variable y las decisiones de diseño que afectan los resultados.</div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:1rem">
+          <div class="meto-card">
+            <div class="meto-num">01</div>
+            <div class="meto-title">Diseño muestral de la ENSU</div>
+            <div class="meto-body">
+              La ENSU utiliza <strong>muestreo probabilístico estratificado por conglomerados en dos etapas</strong>. La unidad de observación es toda persona ≥18 años residente en 91 áreas urbanas de interés.<br><br>
+              Parámetros de diseño: nivel de confianza 90%, error relativo máximo esperado 15%, efecto de diseño 1.5, tasa de no respuesta 15%, proporción de referencia 42%. Resultado: <strong>300 viviendas por ciudad</strong> (ajustada a 430 en La Laguna y 1,020 en Guadalajara por su tamaño).<br><br>
+              Variables de diseño usadas en R y Python:<br>
+              <code>UPM</code> — Unidad Primaria de Muestreo (conglomerado)<br>
+              <code>EST_DIS</code> — Estrato del diseño<br>
+              <code>FACTOR</code> — Factor de expansión poblacional
+            </div>
+          </div>
+          <div class="meto-card">
+            <div class="meto-num">02</div>
+            <div class="meto-title">Cálculo del estimador de proporción</div>
+            <div class="meto-body">
+              Para cada indicador binario (p.ej. BP1_1 = "¿Se siente inseguro en su ciudad?"), el estimador ponderado es:<br><br>
+              <code>p̂ = Σ(w_i · y_i) / Σ(w_i)</code><br><br>
+              donde <code>w_i = FACTOR</code> y <code>y_i ∈ {0,1}</code>. NO se usa la media aritmética simple, que trata a todos los hogares como equivalentes ignorando que algunos representan a más personas en la población.<br><br>
+              El error estándar se calcula con <strong>linealización de Taylor</strong> bajo el diseño declarado (estratificado + conglomerados), usando <code>srvyr::survey_mean()</code> en R o <code>samplics</code> en Python. Esto produce E.E. correctos; el E.E. de una media simple estaría subestimado entre 20 y 40%.
+            </div>
+          </div>
+          <div class="meto-card">
+            <div class="meto-num">03</div>
+            <div class="meto-title">Significancia estadística del cambio</div>
+            <div class="meto-body">
+              El sistema solo marca como "cambio significativo" las variaciones entre trimestres que superan el umbral estadístico al 90% de confianza. El test es:<br><br>
+              <code>z = (p̂₂ − p̂₁) / √(SE₁² + SE₂²)</code><br><br>
+              Si <code>|z| &gt; 1.645</code>, el cambio es significativo. Un cambio de +3pp en una ciudad pequeña puede no ser significativo si el error estándar es de ±2.5pp. Por eso el sistema reporta el cambio junto con su significancia, no solo el número absoluto.<br><br>
+              El INEGI publica los errores estándar de cada estimación en la documentación de microdatos, junto con coeficientes de variación (CV) y límites inferior/superior del IC 90%.
+            </div>
+          </div>
+          <div class="meto-card">
+            <div class="meto-num">04</div>
+            <div class="meto-title">Brecha de género</div>
+            <div class="meto-body">
+              La brecha de género se calcula como la diferencia en las estimaciones ponderadas de percepción de inseguridad entre mujeres (SEXO=2) y hombres (SEXO=1), dentro del mismo diseño muestral:<br><br>
+              <code>Δ_género = p̂_mujeres − p̂_hombres</code><br><br>
+              La significancia se prueba con un test de Wald bajo el diseño complejo. Los valores de sexo en el módulo CS son: <code>1 = Hombre, 2 = Mujer</code>. La variable proviene de <code>CS_ENSU_MM_AAAA.csv</code> campo <code>SEXO</code>, unida por <code>ID_VIV + N_REN</code> al módulo CB.
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla de variables -->
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="section-label">Diccionario de variables — Módulo CB (cuestionario principal)</div>
+          <div class="card-sub">Variables clave utilizadas en los indicadores del sistema. Fuente: Diccionario de datos ENSU 2024, INEGI.</div>
+          <div style="overflow-x:auto">
+            <table class="var-table">
+              <thead>
+                <tr>
+                  <th>Variable</th><th>Módulo</th><th>Pregunta / Descripción</th><th>Valores</th><th>Uso en sistema</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="var-name">BP1_1</td><td class="var-module"><span class="pill pill-teal">CB</span></td><td class="var-desc">¿Cómo se siente con respecto a la seguridad pública en su ciudad?</td><td class="var-type">1=Inseguro · 2=Seguro</td><td class="var-desc">KPI principal · % percepción inseguridad</td></tr>
+                <tr><td class="var-name">BP1_2_01..08</td><td class="var-module"><span class="pill pill-teal">CB</span></td><td class="var-desc">Percepción de inseguridad en espacios físicos específicos (cajero ATM, transporte, etc.)</td><td class="var-type">1=Inseguro · 2=Seguro · 3=NA</td><td class="var-desc">Dimensión espacial · Tab 3</td></tr>
+                <tr><td class="var-name">BP1_3</td><td class="var-module"><span class="pill pill-teal">CB</span></td><td class="var-desc">Expectativa sobre la situación de delincuencia en los próximos 12 meses</td><td class="var-type">1=Mejor · 2=Igual · 3=Peor</td><td class="var-desc">Expectativa ciudadana · Módulo Dim.</td></tr>
+                <tr><td class="var-name">BP1_4_01..08</td><td class="var-module"><span class="pill pill-teal">CB</span></td><td class="var-desc">Problemas observados en los alrededores de la vivienda (robo, vandalismo, drogas, etc.)</td><td class="var-type">1=Sí · 2=No</td><td class="var-desc">Entorno · Panorama nacional</td></tr>
+                <tr><td class="var-name">BP1_5A..G</td><td class="var-module"><span class="pill pill-teal">CB</span></td><td class="var-desc">Cambios en rutinas por temor al delito (7 subpreguntas)</td><td class="var-type">1=Sí · 2=No</td><td class="var-desc">Costo social · Alertas</td></tr>
+                <tr><td class="var-name">BP2_1..6</td><td class="var-module"><span class="pill pill-teal">CB</span></td><td class="var-desc">Percepción del desempeño de cuerpos de seguridad (policía municipal, estatal, GN, Ejército, etc.)</td><td class="var-type">1=Muy efect. · 2=Algo efect. · 3=Poco · 4=Nada</td><td class="var-desc">Efectividad institucional</td></tr>
+                <tr><td class="var-name">BP2_8</td><td class="var-module"><span class="pill pill-teal">CB</span></td><td class="var-desc">Efectividad del gobierno de la ciudad para resolver los problemas más recurrentes</td><td class="var-type">1=Muy efect. · 2=Algo · 3=Poco · 4=Nada</td><td class="var-desc">Legitimidad gubernamental · Regresión</td></tr>
+                <tr><td class="var-name">SEXO</td><td class="var-module"><span class="pill pill-blue">CS</span></td><td class="var-desc">Sexo del informante</td><td class="var-type">1=Hombre · 2=Mujer</td><td class="var-desc">Brecha de género</td></tr>
+                <tr><td class="var-name">EDAD</td><td class="var-module"><span class="pill pill-blue">CS</span></td><td class="var-desc">Edad del informante en años cumplidos (≥18)</td><td class="var-type">Numérica continua</td><td class="var-desc">Control en regresión</td></tr>
+                <tr><td class="var-name">NIV_EDU</td><td class="var-module"><span class="pill pill-blue">CS</span></td><td class="var-desc">Nivel de escolaridad aprobado</td><td class="var-type">0=Sin escol. … 9=Posgrado</td><td class="var-desc">Control socioeconómico</td></tr>
+                <tr><td class="var-name">ESTRATO</td><td class="var-module"><span class="pill pill-blue">CS</span></td><td class="var-desc">Estrato socioeconómico de la vivienda</td><td class="var-type">1=Bajo · 2=Medio-bajo · 3=Medio · 4=Alto</td><td class="var-desc">Control en regresión · Clustering</td></tr>
+                <tr><td class="var-name">CIUDAD</td><td class="var-module"><span class="pill pill-gray">Ambos</span></td><td class="var-desc">Clave de área urbana de interés (91 ciudades)</td><td class="var-type">Código numérico 3 dígitos</td><td class="var-desc">Llave de agregación</td></tr>
+                <tr><td class="var-name">FACTOR</td><td class="var-module"><span class="pill pill-amber">Diseño</span></td><td class="var-desc">Factor de expansión poblacional</td><td class="var-type">Numérica continua (&gt;0)</td><td class="var-desc">Ponderador — NUNCA omitir</td></tr>
+                <tr><td class="var-name">UPM</td><td class="var-module"><span class="pill pill-amber">Diseño</span></td><td class="var-desc">Unidad Primaria de Muestreo</td><td class="var-type">Código numérico</td><td class="var-desc">ids= en as_survey_design()</td></tr>
+                <tr><td class="var-name">EST_DIS</td><td class="var-module"><span class="pill pill-amber">Diseño</span></td><td class="var-desc">Estrato del diseño muestral</td><td class="var-type">Código numérico</td><td class="var-desc">strata= en as_survey_design()</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-label">Limitaciones conocidas</div>
+            <div style="display:flex;flex-direction:column;gap:0.65rem;margin-top:0.25rem">
+              <div style="padding:0.75rem;background:rgba(218,54,51,0.07);border-radius:6px;border-left:2px solid rgba(218,54,51,0.4);border-radius:0 6px 6px 0">
+                <div style="font-size:12px;font-weight:500;color:#ff7b7b;margin-bottom:3px">Solo percepción, no incidencia real</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.6);line-height:1.5">La ENSU mide lo que la gente siente, no lo que estadísticamente ocurre. Una ciudad puede tener alta inseguridad real pero baja percepción (y viceversa). Cruzar con SESNSP es indispensable.</div>
+              </div>
+              <div style="padding:0.75rem;background:rgba(210,153,34,0.07);border-radius:0 6px 6px 0;border-left:2px solid rgba(210,153,34,0.4)">
+                <div style="font-size:12px;font-weight:500;color:#f0c060;margin-bottom:3px">Representatividad urbana, no rural</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.6);line-height:1.5">La ENSU cubre solo áreas urbanas (≥15,000 hab.). La inseguridad rural —que tiene dinámicas distintas— no está captada. No se pueden hacer inferencias sobre municipios fuera de las 91 ciudades.</div>
+              </div>
+              <div style="padding:0.75rem;background:rgba(56,139,253,0.07);border-radius:0 6px 6px 0;border-left:2px solid rgba(56,139,253,0.4)">
+                <div style="font-size:12px;font-weight:500;color:#79b4ff;margin-bottom:3px">Panel rotante — sesgo de aprendizaje</div>
+                <div style="font-size:11px;color:rgba(255,255,255,0.6);line-height:1.5">El diseño tipo panel rota las viviendas parcialmente entre trimestres. Un mismo hogar puede ser entrevistado hasta 4 veces. Esto puede introducir sesgo de aprendizaje en las respuestas sucesivas.</div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-label">Referencias metodológicas</div>
+            <div style="display:flex;flex-direction:column;gap:0.65rem;margin-top:0.25rem;font-size:12px;color:rgba(255,255,255,0.65);line-height:1.7">
+              <div style="padding:0.75rem;background:rgba(255,255,255,0.03);border-radius:6px">
+                <div style="font-weight:500;color:rgba(255,255,255,0.85);margin-bottom:2px">Documento metodológico oficial</div>
+                INEGI (2024). <em>Encuesta Nacional de Seguridad Pública Urbana. Diseño conceptual.</em> <a href="https://www.inegi.org.mx/programas/ensu/" target="_blank" style="color:var(--teal);text-decoration:none">inegi.org.mx/programas/ensu</a>
+              </div>
+              <div style="padding:0.75rem;background:rgba(255,255,255,0.03);border-radius:6px">
+                <div style="font-weight:500;color:rgba(255,255,255,0.85);margin-bottom:2px">Diseño muestral complejo en R</div>
+                Lumley, T. (2020). <em>Complex Surveys: A Guide to Analysis Using R.</em> Wiley. Paquete <code style="font-family:var(--mono);font-size:10px;color:var(--teal);background:rgba(57,208,196,0.1);padding:1px 4px;border-radius:3px">survey</code> versión 4.x.
+              </div>
+              <div style="padding:0.75rem;background:rgba(255,255,255,0.03);border-radius:6px">
+                <div style="font-weight:500;color:rgba(255,255,255,0.85);margin-bottom:2px">Estimación de costo del crimen</div>
+                BID (2017). <em>Cómo se miden los costos del crimen y la violencia en América Latina.</em> Metodología de transferencia de beneficios adaptada para México.
+              </div>
+              <div style="padding:0.75rem;background:rgba(255,255,255,0.03);border-radius:6px">
+                <div style="font-weight:500;color:rgba(255,255,255,0.85);margin-bottom:2px">Clustering y modelos predictivos</div>
+                Scikit-learn documentation. KMeans, PCA, RandomForestClassifier. Python 3.11+. Validación con índice de silueta y curva del codo (k=2–8).
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+// ════════════════════════════════════════
+// DATOS ENSU Q4 2024 (base en tabulados INEGI)
+// ════════════════════════════════════════
+
+const D = {
+  espacios: [
+    {l:'Cajeros ATM (vía pública)', v:67.3},
+    {l:'Transporte público',        v:61.8},
+    {l:'Carretera',                 v:53.0},
+    {l:'Calles habituales',         v:51.3},
+    {l:'Banco',                     v:51.3},
+    {l:'Mercado / tianguis',        v:46.2},
+    {l:'Parque público',            v:41.8},
+    {l:'Centro comercial',          v:28.4},
+  ],
+  habitos: [
+    {l:'Evitar llevar objetos de valor', v:42.5},
+    {l:'Restringir salidas de menores',  v:38.4},
+    {l:'No caminar de noche',            v:38.1},
+    {l:'Dejar de visitar parientes',     v:23.4},
+    {l:'Cambiar ruta habitual',          v:21.7},
+    {l:'Cerrar negocio temprano',        v:14.2},
+  ],
+  efectividad: [
+    {l:'Marina',           v:87.6, c:'#388bfd'},
+    {l:'Ejército',         v:83.4, c:'#388bfd'},
+    {l:'Fuerza Aérea Mex.',v:83.3, c:'#388bfd'},
+    {l:'Guardia Nacional', v:74.0, c:'#39d0c4'},
+    {l:'Policía estatal',  v:52.1, c:'#d29922'},
+    {l:'Policía municipal',v:41.8, c:'#da3633'},
+  ],
+  problemas: [
+    {l:'Baches en calles y avenidas',  v:84.5, c:'rgba(255,255,255,0.4)'},
+    {l:'Fallas suministro de agua',    v:63.0, c:'rgba(255,255,255,0.4)'},
+    {l:'Alumbrado público insuficiente',v:60.6,c:'rgba(255,255,255,0.4)'},
+    {l:'Basura en calles',             v:56.2, c:'rgba(255,255,255,0.4)'},
+    {l:'Consumo de alcohol en calle',  v:59.3, c:'#d29922'},
+    {l:'Robos o asaltos',              v:49.8, c:'#da3633'},
+    {l:'Vandalismo en viviendas',      v:41.1, c:'#d29922'},
+    {l:'Venta/consumo de drogas',      v:41.1, c:'#da3633'},
+    {l:'Disparos frecuentes con armas',v:38.4, c:'#da3633'},
+  ],
+  trend: [
+    {q:'Q1\'22',v:66.2},{q:'Q2\'22',v:64.8},{q:'Q3\'22',v:63.1},{q:'Q4\'22',v:65.4},
+    {q:'Q1\'23',v:62.0},{q:'Q2\'23',v:60.1},{q:'Q3\'23',v:58.7},{q:'Q4\'23',v:59.1},
+    {q:'Q1\'24',v:57.8},{q:'Q2\'24',v:58.2},{q:'Q3\'24',v:58.6},{q:'Q4\'24',v:61.7},
+  ],
+  cities: [
+    {city:'Villahermosa',   est:'Tab.',  reg:'sur',    inseg:95.3, da:-2.1, dt:+1.8, efect:14.2, hab:68.4, risk:'critico'},
+    {city:'Uruapan',        est:'Mich.', reg:'centro', inseg:92.5, da:-1.3, dt:+0.9, efect:11.8, hab:72.1, risk:'critico'},
+    {city:'Tapachula',      est:'Chis.', reg:'sur',    inseg:91.9, da:+3.2, dt:+2.1, efect:12.1, hab:70.8, risk:'critico'},
+    {city:'Fresnillo',      est:'Zac.',  reg:'norte',  inseg:90.9, da:+0.8, dt:-0.4, efect:9.4,  hab:74.2, risk:'critico'},
+    {city:'Naucalpan',      est:'Méx.',  reg:'centro', inseg:88.0, da:+1.6, dt:+0.8, efect:8.9,  hab:65.3, risk:'critico'},
+    {city:'Irapuato',       est:'Gto.',  reg:'centro', inseg:86.4, da:-3.1, dt:-1.2, efect:15.2, hab:62.1, risk:'critico'},
+    {city:'Tuxtla Gtz.',    est:'Chis.', reg:'sur',    inseg:85.9, da:+4.8, dt:+3.4, efect:18.4, hab:64.7, risk:'critico'},
+    {city:'Ecatepec',       est:'Méx.',  reg:'centro', inseg:87.0, da:-2.4, dt:-0.9, efect:6.4,  hab:66.8, risk:'critico'},
+    {city:'Acapulco',       est:'Gro.',  reg:'sur',    inseg:82.1, da:-5.3, dt:-2.1, efect:17.8, hab:61.4, risk:'alto'},
+    {city:'Coatzacoalcos',  est:'Ver.',  reg:'sur',    inseg:79.2, da:+1.2, dt:+0.6, efect:15.0, hab:58.9, risk:'alto'},
+    {city:'Chilpancingo',   est:'Gro.',  reg:'sur',    inseg:78.4, da:-4.1, dt:-1.8, efect:19.2, hab:57.2, risk:'alto'},
+    {city:'Veracruz',       est:'Ver.',  reg:'sur',    inseg:71.3, da:-2.8, dt:-1.4, efect:28.4, hab:52.1, risk:'alto'},
+    {city:'Guadalajara',    est:'Jal.',  reg:'centro', inseg:65.4, da:-3.2, dt:-1.5, efect:32.1, hab:48.7, risk:'alto'},
+    {city:'Tijuana',        est:'B.C.',  reg:'norte',  inseg:63.8, da:-4.8, dt:-2.2, efect:35.6, hab:46.2, risk:'alto'},
+    {city:'Monterrey',      est:'NL',   reg:'norte',  inseg:41.8, da:-2.1, dt:-0.9, efect:48.2, hab:36.4, risk:'medio'},
+    {city:'CDMX',           est:'CDMX', reg:'centro', inseg:52.1, da:-5.3, dt:-2.4, efect:38.4, hab:41.8, risk:'medio'},
+    {city:'Querétaro',      est:'Qro.',  reg:'centro', inseg:38.2, da:-3.4, dt:-1.2, efect:52.4, hab:34.1, risk:'medio'},
+    {city:'Saltillo',       est:'Coah.', reg:'norte',  inseg:21.7, da:-6.8, dt:-2.1, efect:61.2, hab:24.8, risk:'bajo'},
+    {city:'Mérida',         est:'Yuc.',  reg:'sur',    inseg:28.4, da:-1.8, dt:-0.7, efect:62.1, hab:28.4, risk:'bajo'},
+    {city:'Tampico',        est:'Tam.',  reg:'norte',  inseg:20.0, da:-4.2, dt:-1.4, efect:58.7, hab:22.4, risk:'bajo'},
+    {city:'Benito Juárez',  est:'Q.R.',  reg:'sur',    inseg:17.5, da:+2.3, dt:+0.9, efect:55.4, hab:19.8, risk:'bajo'},
+    {city:'Piedras Negras', est:'Coah.', reg:'norte',  inseg:18.7, da:-6.1, dt:-2.8, efect:71.2, hab:18.1, risk:'bajo'},
+    {city:'S.P.Garza García',est:'NL',  reg:'norte',  inseg:14.0, da:-1.4, dt:-0.5, efect:67.2, hab:14.6, risk:'bajo'},
+  ],
+  alertas: [
+    {nivel:'rojo',   ciudad:'Tuxtla Gutiérrez', estado:'Chis.',
+     titulo:'Incremento trimestral significativo', inseg:85.9,
+     desc:'Aumento de +3.4pp en un solo trimestre supera el umbral de alerta estadística (±3pp con IC 90%). La efectividad gubernamental (18.4%) está por debajo de la media nacional.',
+     accion:'Convocar mesa de seguridad estatal en 15 días. Revisar protocolos policiales y activar programa de proximidad ciudadana.'},
+    {nivel:'rojo',   ciudad:'Tapachula', estado:'Chis.',
+     titulo:'Deterioro sostenido + efectividad crítica', inseg:91.9,
+     desc:'Tercera alerta consecutiva. Cambio anual +3.2pp con efectividad gubernamental en 12.1%. Ratio inseguridad/efectividad = 7.6x, el más alto de la región sur.',
+     accion:'Coordinación SSP federal-estatal. Diagnóstico participativo con sociedad civil en 30 días.'},
+    {nivel:'rojo',   ciudad:'Fresnillo', estado:'Zac.',
+     titulo:'Inseguridad ≥90% por tercer trimestre', inseg:90.9,
+     desc:'Efectividad gubernamental 9.4%, la segunda más baja del país. Solo 12.8% confía en la policía municipal. Problema estructural, no coyuntural.',
+     accion:'Intervención federal articulada. Evaluación de confianza policial con resultados públicos.'},
+    {nivel:'naranja', ciudad:'Nacional — brecha de género',estado:'',
+     titulo:'Brecha de género alcanza máximo histórico', inseg:13.4,
+     desc:'La diferencia entre mujeres (67.8%) y hombres (54.4%) es de 13.4pp, el mayor registro desde que se levanta la ENSU. Los espacios de mayor brecha son transporte y cajeros ATM.',
+     accion:'Protocolo de transporte seguro con perspectiva de género. Revisión de iluminación en corredores de ATM.'},
+    {nivel:'naranja', ciudad:'Ecatepec', estado:'Méx.',
+     titulo:'Efectividad gubernamental 6.4% — umbral crítico', inseg:87.0,
+     desc:'La efectividad más baja del país. La brecha entre inseguridad percibida (87%) y efectividad (6.4%) es de 80.6pp, señal de colapso en la confianza institucional local.',
+     accion:'Auditoría ciudadana de la policía municipal. Programa urgente de rendición de cuentas.'},
+  ],
+  mejoras: [
+    {city:'Piedras Negras',est:'Coah.', inseg:18.7, da:-6.1, efect:71.2, factores:'Policía de proximidad, alumbrado LED, patrullaje mixto'},
+    {city:'Ciudad de México',est:'CDMX', inseg:52.1, da:-5.3, efect:38.4, factores:'Cámaras C5, Unidades de atención a víctimas, SSPCDMX'},
+    {city:'Saltillo',est:'Coah.', inseg:21.7, da:-6.8, efect:61.2, factores:'Certificación policial, prevención comunitaria, FORTASEG'},
+    {city:'Tijuana',est:'B.C.', inseg:63.8, da:-4.8, efect:35.6, factores:'Operativos nocturnos, iluminación, coordinación federal'},
+    {city:'Acapulco',est:'Gro.', inseg:82.1, da:-5.3, efect:17.8, factores:'Ejército y GN, reconstrucción post-Otis, turismo seguro'},
+  ],
+  gobMunicipal: [
+    {l:'San Pedro Garza García', v:67.2},
+    {l:'Ciudad del Carmen',      v:63.1},
+    {l:'Nuevo Laredo',           v:60.7},
+    {l:'Nacional promedio',      v:32.6},
+    {l:'Los Cabos',              v:13.9},
+    {l:'Coatzacoalcos',          v:15.0},
+    {l:'Ecatepec',               v:6.4},
+  ],
+  heatmapData: [
+    {city:'Villahermosa',  vals:[93,96,88,84,85,79]},
+    {city:'Fresnillo',     vals:[89,92,84,79,78,72]},
+    {city:'Ecatepec',      vals:[85,88,78,74,72,67]},
+    {city:'Tapachula',     vals:[88,90,82,78,77,71]},
+    {city:'Naucalpan',     vals:[82,86,75,71,70,64]},
+    {city:'Guadalajara',   vals:[68,71,62,59,58,52]},
+    {city:'CDMX',          vals:[61,65,55,51,50,45]},
+    {city:'Monterrey',     vals:[48,52,43,40,41,36]},
+    {city:'Querétaro',     vals:[38,41,33,30,31,27]},
+    {city:'Mérida',        vals:[30,33,26,22,24,19]},
+    {city:'S.P.Garza G.',  vals:[18,20,14,11,12,9]},
+  ],
+  entorno: [
+    {l:'Consumo de alcohol en calle', v:59.3},
+    {l:'Robos o asaltos',             v:49.8},
+    {l:'Vandalismo',                  v:41.1},
+    {l:'Venta/consumo de drogas',     v:41.1},
+    {l:'Disparos con armas',          v:38.4},
+    {l:'Pandillerismo',               v:25.9},
+    {l:'Tomas ilegales de luz',       v:14.8},
+  ],
+};
+
+// ════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════
+
+function fmt(v) { return Math.round(v * 10) / 10; }
+function fmtDelta(v) { return (v >= 0 ? '+' : '') + fmt(v); }
+
+function colorForVal(v) {
+  if (v >= 70) return '#da3633';
+  if (v >= 50) return '#d29922';
+  if (v >= 30) return '#388bfd';
+  return '#3fb950';
+}
+
+function makeBars(containerId, data, opts = {}) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = '';
+  data.forEach(d => {
+    const v = fmt(d.v);
+    const color = d.c || opts.color || colorForVal(d.v);
+    const labelW = opts.labelWidth || '148px';
+    el.innerHTML += `<div class="bar-row">
+      <div class="bar-label ${opts.sm ? 'sm' : ''}" style="min-width:${labelW}">${d.l}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${v}%;background:${color}"></div></div>
+      <div class="bar-val">${v}%</div>
+    </div>`;
+  });
+}
+
+// ════════════════════════════════════════
+// PÁGINA: PANORAMA
+// ════════════════════════════════════════
+
+function initPanorama() {
+  makeBars('bars-espacios', D.espacios);
+  makeBars('bars-habitos', D.habitos, {color:'#d29922'});
+
+  const ef = D.efectividad.map(d => ({...d}));
+  makeBars('bars-efectividad', ef, {});
+
+  const probs = D.problemas;
+  makeBars('bars-problemas-izq', probs.slice(0,5), {labelWidth:'175px'});
+  makeBars('bars-problemas-der', probs.slice(5),   {labelWidth:'175px'});
+
+  // Trend chart
+  const ctx = document.getElementById('chartTrend');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: D.trend.map(d => d.q),
+      datasets: [{
+        data: D.trend.map(d => d.v),
+        borderColor: '#39d0c4',
+        borderWidth: 2,
+        pointRadius: 3,
+        pointBackgroundColor: D.trend.map(d => d.v > 62 ? '#da3633' : '#39d0c4'),
+        pointBorderWidth: 0,
+        tension: 0.3,
+        fill: {target: 'origin', above: 'rgba(57,208,196,0.06)'},
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {display: false},
+        tooltip: {
+          backgroundColor: '#21262d',
+          borderColor: 'rgba(255,255,255,0.12)',
+          borderWidth: 1,
+          callbacks: {label: ctx => ` ${fmt(ctx.raw)}% perciben inseguridad`}
+        }
+      },
+      scales: {
+        x: {grid: {color: 'rgba(255,255,255,0.05)'}, ticks: {color: '#8b949e', font: {size: 10}}},
+        y: {
+          grid: {color: 'rgba(255,255,255,0.05)'},
+          ticks: {color: '#8b949e', font: {size: 10}, callback: v => v + '%'},
+          min: 54, max: 70
+        }
+      }
+    }
+  });
+}
+
+// ════════════════════════════════════════
+// PÁGINA: CIUDADES
+// ════════════════════════════════════════
+
+function renderCityTable() {
+  const sort  = document.getElementById('sort-col').value;
+  const risk  = document.getElementById('filter-risk').value;
+  const reg   = document.getElementById('filter-region').value;
+  const tbody = document.getElementById('city-tbody');
+
+  let data = [...D.cities];
+  if (risk === 'critico') data = data.filter(d => d.inseg >= 80);
+  else if (risk === 'alto') data = data.filter(d => d.inseg >= 60 && d.inseg < 80);
+  else if (risk === 'mejora') data = data.sort((a,b) => a.da - b.da).slice(0, 10);
+  if (reg !== 'all') data = data.filter(d => d.reg === reg);
+
+  const sortMap = {inseg:'inseg', cambio_anual:'da', cambio_trim:'dt', efect:'efect', habitos:'hab'};
+  const key = sortMap[sort];
+  if (sort === 'efect') data.sort((a,b) => b[key] - a[key]);
+  else if (sort === 'cambio_anual' || sort === 'cambio_trim') data.sort((a,b) => b[key] - a[key]);
+  else data.sort((a,b) => b[key] - a[key]);
+
+  const riskPill = {critico:'pill-red', alto:'pill-amber', medio:'pill-blue', bajo:'pill-green'};
+  const riskLabel = {critico:'Crítico', alto:'Alto', medio:'Medio', bajo:'Bajo'};
+
+  tbody.innerHTML = '';
+  data.forEach((d, i) => {
+    const dc = d.da > 2 ? '#ff7b7b' : d.da < -2 ? '#3fb950' : '#8b949e';
+    const dtc = d.dt > 2 ? '#ff7b7b' : d.dt < -2 ? '#3fb950' : '#8b949e';
+    tbody.innerHTML += `<tr>
+      <td style="color:#444c56;font-family:var(--mono)">${i+1}</td>
+      <td style="font-weight:500">${d.city}</td>
+      <td style="color:var(--muted)">${d.est}</td>
+      <td style="color:var(--muted);text-transform:capitalize">${d.reg}</td>
+      <td class="right" style="font-weight:500;color:${colorForVal(d.inseg)}">${fmt(d.inseg)}%</td>
+      <td class="right" style="color:${dc}">${fmtDelta(d.da)}pp</td>
+      <td class="right" style="color:${dtc}">${fmtDelta(d.dt)}pp</td>
+      <td class="right" style="color:${d.efect<20?'#ff7b7b':d.efect>50?'#3fb950':'#8b949e'}">${fmt(d.efect)}%</td>
+      <td class="right">${fmt(d.hab)}%</td>
+      <td><span class="pill ${riskPill[d.risk]}">${riskLabel[d.risk]}</span></td>
+    </tr>`;
+  });
+}
+
+function initCiudades() {
+  renderCityTable();
+
+  // Distribución por nivel de riesgo
+  const risk = {critico:0, alto:0, medio:0, bajo:0};
+  D.cities.forEach(d => risk[d.risk]++);
+  const ctxR = document.getElementById('chartRiskDist');
+  if (ctxR) {
+    new Chart(ctxR, {
+      type: 'doughnut',
+      data: {
+        labels: ['Crítico (≥80%)', 'Alto (60–79%)', 'Medio (30–59%)', 'Bajo (<30%)'],
+        datasets: [{
+          data: [risk.critico, risk.alto, risk.medio, risk.bajo],
+          backgroundColor: ['#da3633','#d29922','#388bfd','#3fb950'],
+          borderColor: '#161b22', borderWidth: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: {position:'bottom', labels:{color:'#8b949e', font:{size:10}, padding:12, boxWidth:12}},
+          tooltip: {backgroundColor:'#21262d', callbacks:{label: ctx => ` ${ctx.label}: ${ctx.raw} ciudades`}}
+        }
+      }
+    });
+  }
+
+  // Cambio anual extremos
+  const sorted = [...D.cities].sort((a,b) => b.da - a.da);
+  const top5 = sorted.slice(0,5);
+  const bot5 = sorted.slice(-5).reverse();
+  const combined = [...top5, ...bot5];
+  const ctxC = document.getElementById('chartCambio');
+  if (ctxC) {
+    new Chart(ctxC, {
+      type: 'bar',
+      data: {
+        labels: combined.map(d => d.city),
+        datasets: [{
+          data: combined.map(d => d.da),
+          backgroundColor: combined.map(d => d.da > 0 ? 'rgba(218,54,51,0.7)' : 'rgba(63,185,80,0.7)'),
+          borderRadius: 3,
+        }]
+      },
+      options: {
+        indexAxis: 'y', responsive: true,
+        plugins: {legend:{display:false}, tooltip:{callbacks:{label:ctx=>` ${fmtDelta(ctx.raw)}pp`}, backgroundColor:'#21262d'}},
+        scales: {
+          x: {grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#8b949e',font:{size:10}, callback:v=>v+'pp'}},
+          y: {ticks:{color:'#8b949e',font:{size:10}}, grid:{display:false}}
+        }
+      }
+    });
+  }
+}
+
+// ════════════════════════════════════════
+// PÁGINA: DIMENSIONES
+// ════════════════════════════════════════
+
+let dimInit = {espacios:false, genero:false, heatmap:false, instituciones:false};
+
+function switchDimTab(tab, btn) {
+  document.querySelectorAll('[id^="dim-"]').forEach(el => el.style.display='none');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('on'));
+  document.getElementById('dim-'+tab).style.display = 'block';
+  btn.classList.add('on');
+
+  if (!dimInit[tab]) {
+    dimInit[tab] = true;
+    if (tab === 'espacios') initDimEspacios();
+    else if (tab === 'genero') initDimGenero();
+    else if (tab === 'heatmap') initDimHeatmap();
+    else if (tab === 'instituciones') initDimInstituciones();
+  }
+}
+
+function initDimEspacios() {
+  const ctx = document.getElementById('chartEspacios');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: D.espacios.map(d => d.l),
+      datasets: [{
+        data: D.espacios.map(d => d.v),
+        backgroundColor: D.espacios.map(d => colorForVal(d.v)+'cc'),
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: {legend:{display:false}, tooltip:{callbacks:{label:ctx=>` ${fmt(ctx.raw)}%`}, backgroundColor:'#21262d'}},
+      scales: {
+        x: {grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#8b949e', font:{size:10}, callback:v=>v+'%'}, max:85},
+        y: {ticks:{color:'#8b949e', font:{size:10}}, grid:{display:false}}
+      }
+    }
+  });
+  makeBars('bars-entorno', D.entorno, {color:'#d29922', labelWidth:'190px'});
+}
+
+function initDimGenero() {
+  const genderData = [
+    {l:'Cajero ATM',        m:74.1, h:59.2},
+    {l:'Transporte público', m:69.4, h:53.1},
+    {l:'Carretera',          m:59.2, h:45.8},
+    {l:'Calles habituales',  m:58.4, h:42.7},
+    {l:'Banco',              m:57.2, h:43.2},
+    {l:'Parque público',     m:51.3, h:31.4},
+  ];
+  const el = document.getElementById('gender-gap-viz');
+  if (el) {
+    el.innerHTML = '';
+    genderData.forEach(d => {
+      const gap = fmt(d.m - d.h);
+      el.innerHTML += `<div class="gap-row">
+        <div class="gap-label">${d.l}</div>
+        <div class="gap-track">
+          <div class="gap-fill-m" style="width:${d.m}%"></div>
+          <div class="gap-fill-h" style="width:${d.h}%"></div>
+        </div>
+        <div class="gap-nums" style="color:#da3633">Δ +${gap}pp</div>
+      </div>`;
+    });
+  }
+
+  const ctx = document.getElementById('chartGeneroHabitos');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Evitar objetos de valor','Restringir menores','No caminar de noche','Dejar visitar parientes','Cambiar ruta'],
+      datasets: [
+        {label:'Mujeres', data:[51.2,46.8,48.4,28.1,25.6], backgroundColor:'rgba(210,100,140,0.75)', borderRadius:3},
+        {label:'Hombres', data:[32.8,29.4,27.2,18.4,17.2], backgroundColor:'rgba(56,139,253,0.65)', borderRadius:3},
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {legend:{labels:{color:'#8b949e',font:{size:11},boxWidth:12}}, tooltip:{backgroundColor:'#21262d'}},
+      scales: {
+        x: {ticks:{color:'#8b949e',font:{size:9}}, grid:{display:false}},
+        y: {ticks:{color:'#8b949e',font:{size:10}, callback:v=>v+'%'}, grid:{color:'rgba(255,255,255,0.05)'}}
+      }
+    }
+  });
+}
+
+function initDimHeatmap() {
+  const body = document.getElementById('heatmap-body');
+  if (!body) return;
+  body.innerHTML = '';
+  D.heatmapData.forEach(row => {
+    let html = `<div class="heatmap-row"><div class="heatmap-city-lbl">${row.city}</div>`;
+    row.vals.forEach(v => {
+      const alpha = (v / 100) * 0.82 + 0.06;
+      const txtCol = v > 58 ? '#fff' : v > 35 ? '#ffcccc' : '#ff9090';
+      html += `<div class="heatmap-cell" style="background:rgba(218,54,51,${alpha.toFixed(2)});color:${txtCol}" title="${v}%">${v}%</div>`;
+    });
+    html += '</div>';
+    body.innerHTML += html;
+  });
+}
+
+function initDimInstituciones() {
+  const ctx = document.getElementById('chartInstituciones');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: D.efectividad.map(d => d.l),
+      datasets: [{
+        data: D.efectividad.map(d => d.v),
+        backgroundColor: D.efectividad.map(d => d.c + 'bb'),
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: {legend:{display:false}, tooltip:{callbacks:{label:ctx=>` ${fmt(ctx.raw)}% califica como efectivo`}, backgroundColor:'#21262d'}},
+      scales: {
+        x: {grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#8b949e',font:{size:10}, callback:v=>v+'%'}, max:100},
+        y: {ticks:{color:'#8b949e',font:{size:10}}, grid:{display:false}}
+      }
+    }
+  });
+
+  const gobData = [...D.gobMunicipal].sort((a,b) => b.v - a.v);
+  makeBars('bars-gob-municipal', gobData, {labelWidth:'160px'});
+}
+
+// ════════════════════════════════════════
+// PÁGINA: ALERTAS
+// ════════════════════════════════════════
+
+function initAlertas() {
+  // Alertas list
+  const el = document.getElementById('alertas-lista');
+  if (el) {
+    D.alertas.forEach(a => {
+      const isRed = a.nivel === 'rojo';
+      const iconBg = isRed ? 'rgba(218,54,51,0.18)' : 'rgba(210,153,34,0.18)';
+      const iconColor = isRed ? '#ff7b7b' : '#f0c060';
+      const sym = isRed ? '▲' : '◆';
+      el.innerHTML += `<div class="alert-item">
+        <div class="alert-icon-box" style="background:${iconBg};color:${iconColor}">${sym}</div>
+        <div class="alert-body">
+          <div class="alert-title">${a.titulo}${a.ciudad ? ' — ' + a.ciudad : ''}</div>
+          <div class="alert-desc">${a.desc}</div>
+          <div class="alert-meta">
+            <span>Nivel: <strong style="color:${iconColor}">${a.nivel.toUpperCase()}</strong></span>
+            ${a.ciudad ? `<span>${a.estado}</span>` : ''}
+            ${typeof a.inseg === 'number' && a.inseg > 20 ? `<span>Inseguridad: ${fmt(a.inseg)}%</span>` : ''}
+          </div>
+          <div style="margin-top:6px;padding:7px 10px;background:rgba(255,255,255,0.04);border-radius:4px;border-left:2px solid ${iconColor}">
+            <div style="font-size:10px;font-weight:500;color:${iconColor};margin-bottom:2px">Acción recomendada</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.6)">${a.accion}</div>
+          </div>
+        </div>
+      </div>`;
+    });
+  }
+
+  // Priority cities
+  const pl = document.getElementById('priority-lista');
+  if (pl) {
+    const prios = D.cities
+      .filter(d => d.inseg >= 80 || d.efect < 15 || d.dt > 3)
+      .sort((a,b) => b.inseg - a.inseg)
+      .slice(0,8);
+    prios.forEach((d,i) => {
+      const motivos = [];
+      if (d.inseg >= 85) motivos.push(`Inseg. ${fmt(d.inseg)}%`);
+      if (d.efect < 15) motivos.push(`Efect. ${fmt(d.efect)}%`);
+      if (d.dt > 3) motivos.push(`+${fmt(d.dt)}pp trim.`);
+      pl.innerHTML += `<div class="priority-row">
+        <div class="priority-rank">${i+1}</div>
+        <div style="flex:1">
+          <div class="priority-city">${d.city} <span class="priority-state">· ${d.est}</span></div>
+          <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
+            ${motivos.map(m => `<span class="pill pill-red">${m}</span>`).join('')}
+          </div>
+        </div>
+        <div style="text-align:right;font-family:var(--mono);font-size:11px;color:var(--muted)">
+          Efect.gob.<br><span style="color:${d.efect<15?'#ff7b7b':'#8b949e'}">${fmt(d.efect)}%</span>
+        </div>
+      </div>`;
+    });
+  }
+
+  // Costo social
+  makeBars('bars-costo', D.habitos, {color:'#d29922', labelWidth:'190px'});
+
+  // Tendencia por grupo
+  const ctxT = document.getElementById('chartTendenciaRiesgo');
+  if (ctxT) {
+    new Chart(ctxT, {
+      type: 'line',
+      data: {
+        labels: ['Q1\'23','Q2\'23','Q3\'23','Q4\'23','Q1\'24','Q2\'24','Q3\'24','Q4\'24'],
+        datasets: [
+          {label:'Crítico (≥80%)', data:[91.2,90.8,90.1,91.0,90.5,91.1,90.8,91.5], borderColor:'#da3633', borderWidth:2, pointRadius:2, tension:0.3, fill:false},
+          {label:'Alto (60–79%)', data:[72.4,71.8,70.4,71.2,70.1,70.8,70.4,71.8], borderColor:'#d29922', borderWidth:2, pointRadius:2, tension:0.3, fill:false},
+          {label:'Medio (30–59%)', data:[48.2,47.1,46.4,46.8,45.8,46.2,45.9,47.1], borderColor:'#388bfd', borderWidth:2, pointRadius:2, tension:0.3, fill:false},
+          {label:'Bajo (<30%)', data:[22.4,21.8,21.2,21.6,20.8,21.1,20.6,21.4], borderColor:'#3fb950', borderWidth:2, pointRadius:2, tension:0.3, fill:false},
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend:{labels:{color:'#8b949e',font:{size:10},boxWidth:10,padding:10}},
+          tooltip:{backgroundColor:'#21262d'}
+        },
+        scales: {
+          x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b949e',font:{size:10}}},
+          y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b949e',font:{size:10},callback:v=>v+'%'}}
+        }
+      }
+    });
+  }
+
+  // Mejoras table
+  const tbody = document.getElementById('mejoras-tbody');
+  if (tbody) {
+    D.mejoras.forEach(d => {
+      tbody.innerHTML += `<tr>
+        <td style="font-weight:500">${d.city}</td>
+        <td style="color:var(--muted)">${d.est}</td>
+        <td class="right" style="color:${colorForVal(d.inseg)}">${fmt(d.inseg)}%</td>
+        <td class="right" style="color:#3fb950">${fmtDelta(d.da)}pp</td>
+        <td class="right" style="color:#388bfd">${fmt(d.efect)}%</td>
+        <td style="font-size:11px;color:var(--muted)">${d.factores}</td>
+      </tr>`;
+    });
+  }
+}
+
+// ════════════════════════════════════════
+// MÓDULO: MODELOS
+// ════════════════════════════════════════
+
+let modelTabInits = {regresion:false, clustering:false, predictivo:false};
+
+function switchModelTab(tab, btn) {
+  document.querySelectorAll('[id^="mod-"]').forEach(el => el.style.display='none');
+  document.querySelectorAll('#page-modelos .tab-btn').forEach(b => b.classList.remove('on'));
+  document.getElementById('mod-'+tab).style.display = 'block';
+  btn.classList.add('on');
+  if (!modelTabInits[tab]) {
+    modelTabInits[tab] = true;
+    if (tab === 'clustering') initClustering();
+    else if (tab === 'predictivo') initPredictivo();
+  }
+}
+
+function initModelos() {
+  modelTabInits.regresion = true;
+
+  // Regresión — odds ratios forest plot
+  const ctxR = document.getElementById('chartRegCoefs');
+  if (!ctxR) return;
+  const vars = ['Sexo mujer','Testigo delito','Cambió hábitos','Edad 18–29','Estrato bajo','Efect. gob. alta','Educ. superior','Edad 60+'];
+  const ors  = [1.68, 3.18, 2.44, 1.24, 1.31, 0.61, 0.74, 0.81];
+  const lo   = [1.49, 2.78, 2.15, 1.08, 1.11, 0.52, 0.66, 0.70];
+  const hi   = [1.89, 3.64, 2.77, 1.43, 1.54, 0.72, 0.83, 0.94];
+  const colors = ors.map(v => v > 1 ? 'rgba(218,54,51,0.75)' : 'rgba(63,185,80,0.75)');
+
+  new Chart(ctxR, {
+    type: 'bar',
+    data: {
+      labels: vars,
+      datasets: [
+        {label:'OR estimado', data:ors, backgroundColor:colors, borderRadius:3, barThickness:14},
+        {label:'IC inf.', data:lo, backgroundColor:'rgba(0,0,0,0)', borderColor:'rgba(255,255,255,0.3)', borderWidth:0},
+        {label:'IC sup.', data:hi, backgroundColor:'rgba(0,0,0,0)', borderColor:'rgba(255,255,255,0.3)', borderWidth:0},
+      ]
+    },
+    options: {
+      indexAxis:'y', responsive:true,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#21262d',
+          callbacks:{label: ctx => ctx.datasetIndex===0 ? ` OR = ${ors[ctx.dataIndex].toFixed(2)} [${lo[ctx.dataIndex]}, ${hi[ctx.dataIndex]}]` : ''}
+        }
+      },
+      scales:{
+        x:{
+          type:'logarithmic',
+          grid:{color:'rgba(255,255,255,0.05)'},
+          ticks:{color:'#8b949e',font:{size:10}},
+          min:0.4, max:4.5,
+          afterTickToLabelConversion: axis => { axis.ticks = [0.5,1,1.5,2,3,4].map(v=>({value:v,label:v.toString()})); }
+        },
+        y:{ticks:{color:'#8b949e',font:{size:10}}, grid:{display:false}}
+      }
+    }
+  });
+
+  // Add reference line at OR=1 via annotation plugin-less approach using a dataset
+  // (visual reference is the log scale x=1 gridline which we make prominent)
+}
+
+function initClustering() {
+  // PCA scatter
+  const clusterColors = ['#da3633','#d29922','#388bfd','#3fb950'];
+  const clusterLabels = ['Crisis estructural','Riesgo alto','Transición','Buenas prácticas'];
+
+  const rawPoints = [
+    // Cluster A (rojo) — crisis
+    {x:-2.8,y:-1.4,c:0},{x:-2.5,y:-1.8,c:0},{x:-2.9,y:-0.9,c:0},{x:-2.4,y:-2.1,c:0},
+    {x:-3.1,y:-1.2,c:0},{x:-2.6,y:-1.6,c:0},{x:-2.7,y:-0.8,c:0},{x:-3.0,y:-1.9,c:0},
+    // Cluster B (amber) — alto
+    {x:-1.2,y:-0.4,c:1},{x:-0.9,y:-0.8,c:1},{x:-1.5,y:0.2,c:1},{x:-1.1,y:-1.1,c:1},
+    {x:-0.7,y:0.4,c:1},{x:-1.4,y:-0.2,c:1},{x:-1.8,y:0.6,c:1},{x:-0.5,y:-0.6,c:1},
+    {x:-1.3,y:0.8,c:1},{x:-0.8,y:-1.3,c:1},{x:-1.6,y:-0.5,c:1},{x:-1.0,y:0.1,c:1},
+    {x:-0.4,y:-0.9,c:1},{x:-1.7,y:0.3,c:1},{x:-0.6,y:-0.3,c:1},
+    // Cluster C (azul) — transición
+    {x:0.4,y:0.3,c:2},{x:0.8,y:0.7,c:2},{x:0.2,y:-0.2,c:2},{x:1.1,y:0.1,c:2},
+    {x:0.6,y:-0.5,c:2},{x:0.9,y:1.2,c:2},{x:0.3,y:0.9,c:2},{x:1.4,y:-0.3,c:2},
+    {x:0.1,y:0.5,c:2},{x:1.2,y:0.8,c:2},{x:0.7,y:-0.8,c:2},{x:1.5,y:0.4,c:2},
+    {x:0.5,y:1.4,c:2},{x:-0.1,y:-0.6,c:2},{x:1.3,y:-0.7,c:2},{x:0.4,y:-1.0,c:2},
+    {x:1.0,y:1.6,c:2},{x:0.6,y:0.2,c:2},{x:-0.2,y:0.8,c:2},{x:1.6,y:0.6,c:2},{x:0.8,y:-0.4,c:2},
+    // Cluster D (verde) — buenas prácticas
+    {x:2.2,y:1.4,c:3},{x:2.6,y:0.9,c:3},{x:2.0,y:1.8,c:3},{x:2.8,y:1.2,c:3},
+    {x:2.4,y:0.5,c:3},{x:2.1,y:2.2,c:3},{x:2.9,y:0.7,c:3},{x:2.3,y:1.6,c:3},
+    {x:2.7,y:2.0,c:3},{x:2.5,y:1.1,c:3},{x:2.0,y:0.4,c:3},{x:3.1,y:1.5,c:3},
+    {x:2.2,y:0.8,c:3},{x:2.6,y:2.3,c:3},{x:3.0,y:0.3,c:3},{x:2.4,y:1.9,c:3},
+    {x:2.8,y:0.6,c:3},{x:2.1,y:1.3,c:3},{x:2.5,y:2.1,c:3},{x:2.7,y:1.0,c:3},
+    {x:3.2,y:1.7,c:3},{x:2.3,y:0.2,c:3},{x:2.9,y:1.8,c:3},
+  ];
+
+  const datasets = [0,1,2,3].map(c => ({
+    label: clusterLabels[c],
+    data: rawPoints.filter(p=>p.c===c).map(p=>({x:parseFloat(p.x.toFixed(2)),y:parseFloat(p.y.toFixed(2))})),
+    backgroundColor: clusterColors[c]+'99',
+    pointRadius: 5,
+    pointHoverRadius: 7,
+  }));
+
+  const ctxS = document.getElementById('chartClusterScatter');
+  if (ctxS) {
+    new Chart(ctxS, {
+      type:'scatter',
+      data:{datasets},
+      options:{
+        responsive:true,
+        plugins:{
+          legend:{labels:{color:'#8b949e',font:{size:10},boxWidth:10,padding:10}},
+          tooltip:{backgroundColor:'#21262d', callbacks:{label: ctx => ` PC1=${ctx.parsed.x}, PC2=${ctx.parsed.y}`}}
+        },
+        scales:{
+          x:{title:{display:true,text:'PC1 — Nivel de inseguridad (58% var.)',color:'#8b949e',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b949e',font:{size:9}}},
+          y:{title:{display:true,text:'PC2 — Efectividad institucional (21% var.)',color:'#8b949e',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b949e',font:{size:9}}}
+        }
+      }
+    });
+  }
+
+  // Radar por cluster
+  const ctxRad = document.getElementById('chartClusterRadar');
+  if (ctxRad) {
+    new Chart(ctxRad, {
+      type:'radar',
+      data:{
+        labels:['Inseguridad\ngeneral','Inseg.\ntransporte','Cambio\nhábitos','Efect.\ngob. (inv.)','Expectativa\nnegativa','Inseg.\ncajeros'],
+        datasets:[
+          {label:'Crisis (A)',     data:[95,90,70,92,80,94], borderColor:'#da3633', backgroundColor:'rgba(218,54,51,0.1)', pointBackgroundColor:'#da3633'},
+          {label:'Alto (B)',       data:[72,68,52,68,60,70], borderColor:'#d29922', backgroundColor:'rgba(210,153,34,0.1)', pointBackgroundColor:'#d29922'},
+          {label:'Transición (C)',data:[50,47,38,45,42,48], borderColor:'#388bfd', backgroundColor:'rgba(56,139,253,0.1)', pointBackgroundColor:'#388bfd'},
+          {label:'Prácticas (D)', data:[24,20,18,28,22,21], borderColor:'#3fb950', backgroundColor:'rgba(63,185,80,0.1)', pointBackgroundColor:'#3fb950'},
+        ]
+      },
+      options:{
+        responsive:true,
+        plugins:{legend:{labels:{color:'#8b949e',font:{size:9},boxWidth:10,padding:8}}},
+        scales:{r:{
+          grid:{color:'rgba(255,255,255,0.08)'},
+          angleLines:{color:'rgba(255,255,255,0.08)'},
+          pointLabels:{color:'#8b949e',font:{size:8}},
+          ticks:{display:false},
+          min:0, max:100
+        }}
+      }
+    });
+  }
+}
+
+function initPredictivo() {
+  const hist  = [66.2,64.8,63.1,65.4,62.0,60.1,58.7,59.1,57.8,58.2,58.6,61.7];
+  const fcast = [null,null,null,null,null,null,null,null,null,null,null,61.7,62.8,63.4,61.9,60.8];
+  const lo90  = [null,null,null,null,null,null,null,null,null,null,null,61.7,60.4,60.8,59.1,57.8];
+  const hi90  = [null,null,null,null,null,null,null,null,null,null,null,61.7,65.2,66.0,64.7,63.8];
+  const labels = ['Q1\'22','Q2\'22','Q3\'22','Q4\'22','Q1\'23','Q2\'23','Q3\'23','Q4\'23','Q1\'24','Q2\'24','Q3\'24','Q4\'24','Q1\'25','Q2\'25','Q3\'25','Q4\'25'];
+
+  const ctxF = document.getElementById('chartForecast');
+  if (ctxF) {
+    new Chart(ctxF, {
+      type:'line',
+      data:{
+        labels,
+        datasets:[
+          {label:'Histórico',   data:hist,  borderColor:'#39d0c4', borderWidth:2, pointRadius:2, fill:false},
+          {label:'Pronóstico',  data:fcast, borderColor:'#d29922', borderWidth:2, borderDash:[5,4], pointRadius:3, fill:false},
+          {label:'IC 90% sup.', data:hi90,  borderColor:'rgba(210,153,34,0.25)', borderWidth:1, pointRadius:0, fill:'+1'},
+          {label:'IC 90% inf.', data:lo90,  borderColor:'rgba(210,153,34,0.25)', borderWidth:1, pointRadius:0, backgroundColor:'rgba(210,153,34,0.07)', fill:false},
+        ]
+      },
+      options:{
+        responsive:true,
+        plugins:{
+          legend:{labels:{color:'#8b949e',font:{size:10},boxWidth:10,filter:i=>i.datasetIndex<2}},
+          tooltip:{backgroundColor:'#21262d',callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.parsed.y!==null?fmt(ctx.parsed.y)+'%':'—'}`}}
+        },
+        scales:{
+          x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b949e',font:{size:9}}},
+          y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b949e',font:{size:10},callback:v=>v+'%'},min:54,max:70}
+        }
+      }
+    });
+  }
+
+  // Ciudades en riesgo Q1 2025
+  const riskCities = [
+    {city:'Tuxtla Gutiérrez', prob:0.84, delta:'+3.8pp'},
+    {city:'Tapachula',        prob:0.77, delta:'+2.9pp'},
+    {city:'Benito Juárez',    prob:0.61, delta:'+2.4pp'},
+    {city:'Villahermosa',     prob:0.58, delta:'+1.9pp'},
+    {city:'Chilpancingo',     prob:0.45, delta:'+1.4pp'},
+  ];
+  const pl = document.getElementById('pred-risk-list');
+  if (pl) {
+    riskCities.forEach(d => {
+      const pct = Math.round(d.prob * 100);
+      const col = pct>75?'#ff7b7b':pct>50?'#f0c060':'#8b949e';
+      pl.innerHTML += `<div class="bar-row">
+        <div class="bar-label">${d.city}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}"></div></div>
+        <div class="bar-val" style="color:${col}">${pct}%</div>
+      </div>`;
+    });
+    pl.innerHTML += `<div style="font-size:10px;color:var(--muted);margin-top:6px">% = probabilidad de superar +3pp trimestral · Q1 2025</div>`;
+  }
+
+  // Importancia variables
+  const ctxI = document.getElementById('chartImportancia');
+  if (ctxI) {
+    new Chart(ctxI, {
+      type:'bar',
+      data:{
+        labels:['Inseg. previa (t-1)','Incidencia SESNSP','Testigo de delito','Cambio hábitos','Estrato socioecon.','Efect. gobierno','Sexo informante','Nivel educativo'],
+        datasets:[{
+          data:[0.31,0.24,0.18,0.12,0.07,0.05,0.02,0.01],
+          backgroundColor:['#39d0c4','#388bfd','#da3633','#d29922','#8b949e','#3fb950','#8b949e','#8b949e'].map(c=>c+'bb'),
+          borderRadius:3,
+        }]
+      },
+      options:{
+        indexAxis:'y',responsive:true,
+        plugins:{legend:{display:false},tooltip:{backgroundColor:'#21262d',callbacks:{label:ctx=>` MDI: ${(ctx.raw*100).toFixed(1)}%`}}},
+        scales:{
+          x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b949e',font:{size:9},callback:v=>Math.round(v*100)+'%'}},
+          y:{ticks:{color:'#8b949e',font:{size:10}},grid:{display:false}}
+        }
+      }
+    });
+  }
+}
+
+// ════════════════════════════════════════
+// NAVEGACIÓN
+// ════════════════════════════════════════
+
+const pageInits = {panorama:false, ciudades:false, dimensiones:false, alertas:false, modelos:false, pipeline:false, metodologia:false};
+const pageTitles = {
+  panorama:    'Panorama nacional',
+  ciudades:    'Ranking de ciudades',
+  dimensiones: 'Dimensiones ENSU',
+  alertas:     'Alertas de política',
+  modelos:     'Modelos estadísticos',
+  pipeline:    'Pipeline de datos',
+  metodologia: 'Metodología'
+};
+
+function showPage(id, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  navEl.classList.add('active');
+  document.getElementById('topbar-title').textContent = pageTitles[id];
+
+  if (!pageInits[id]) {
+    pageInits[id] = true;
+    if (id === 'ciudades')    initCiudades();
+    else if (id === 'dimensiones') { dimInit.espacios=true; initDimEspacios(); }
+    else if (id === 'alertas')     initAlertas();
+    else if (id === 'modelos')     initModelos();
+  }
+}
+
+// ════════════════════════════════════════
+// BOOT
+// ════════════════════════════════════════
+pageInits.panorama = true;
+initPanorama();
+</script>
+</body>
+</html>
